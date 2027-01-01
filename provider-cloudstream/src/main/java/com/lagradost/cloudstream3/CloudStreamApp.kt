@@ -7,7 +7,6 @@ import android.os.Looper
 import android.widget.Toast
 import com.fasterxml.jackson.databind.DeserializationFeature
 import com.fasterxml.jackson.module.kotlin.jacksonObjectMapper
-import com.lagradost.api.setContext
 import java.lang.ref.WeakReference
 
 /**
@@ -28,14 +27,12 @@ open class CloudStreamApp {
             get() = contextRef?.get()
             set(value) {
                 contextRef = value?.applicationContext?.let { WeakReference(it) }
-                setContext(value?.applicationContext)
             }
 
         @JvmStatic
         fun init(ctx: Context) {
             val app = ctx.applicationContext ?: ctx
             contextRef = WeakReference(app)
-            setContext(app)
         }
 
         private fun prefs(): SharedPreferences? =
