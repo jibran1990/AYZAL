@@ -21,22 +21,21 @@ android {
         targetCompatibility = JavaVersion.VERSION_17
     }
 
-    kotlinOptions {
-        jvmTarget = "17"
-    }
 
     buildFeatures {
-        compose(true)
+        compose = true
     }
 
     composeOptions {
         kotlinCompilerExtensionVersion = "1.5.0"
     }
 
-    packagingOptions {
-        +("META-INF/*.kotlin_metadata").remove()
-        +("META-INF/*.kotlin_ds").remove()
-        +("META-INF/*.kotlin_module").remove()
+    packaging {
+        resources {
+            excludes.add("META-INF/*.kotlin_metadata")
+            excludes.add("META-INF/*.kotlin_ds")
+            excludes.add("META-INF/*.kotlin_module")
+        }
     }
 }
 
