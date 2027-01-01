@@ -41,7 +41,7 @@ jobs:
         with:
           gradle-version: "8.14.9"
 
-      - name: Ensure Android SDK platform 37 and build-tools 37.0.0
+      - name: Ensure Android SDK platform 36 and build-tools 36.0.0
         run: |
           set -euo pipefail
           SDK="${ANDROID_SDK_ROOT:-${ANDROID_HOME:-}}"
@@ -52,11 +52,11 @@ jobs:
           echo "ANDROID_SDK_ROOT=$SDK" >> "$GITHUB_ENV"
           echo "ANDROID_HOME=$SDK" >> "$GITHUB_ENV"
           SDKMANAGER="$SDK/cmdline-tools/latest/bin/sdkmanager"
-          if [ ! -d "$SDK/platforms/android-37" ] && [ -x "$SDKMANAGER" ]; then
+          if [ ! -d "$SDK/platforms/android-36" ] && [ -x "$SDKMANAGER" ]; then
             yes | "$SDKMANAGER" --install "platforms;android-37" > /dev/null
           fi
-          if [ ! -d "$SDK/build-tools/37.0.0" ] && [ -x "$SDKMANAGER" ]; then
-            yes | "$SDKMANAGER" --install "build-tools;37.0.0" > /dev/null
+          if [ ! -d "$SDK/build-tools/36.0.0" ] && [ -x "$SDKMANAGER" ]; then
+            yes | "$SDKMANAGER" --install "build-tools;36.0.0" > /dev/null
           fi
           ls -d "$SDK/platforms/"* "$SDK/build-tools/"* | head -20
 

@@ -6,7 +6,7 @@ plugins {
 
 android {
     namespace = "app.ayzal.feature.player"
-    compileSdk = 37
+    compileSdk = 36
 
     defaultConfig {
         minSdk = 24

@@ -15,7 +15,7 @@ val hasReleaseKeystore: Boolean = releaseKeystorePath != null && File(releaseKey
 
 android {
     namespace = "app.ayzal"
-    compileSdk = 37
+    compileSdk = 36
 
     defaultConfig {
         minSdk = 24

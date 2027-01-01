@@ -17,7 +17,7 @@ coroutines = "1.9.0"
 coreKtx = "1.15.0"
 splashscreen = "1.0.1"
 junit = "4.13.2"
-cloudstream = "v4.9.1"
+cloudstream = "v4.8.0"
 jackson = "2.13.1"
 
 [libraries]
