@@ -4,6 +4,7 @@ import com.ayzal.core.model.*
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.serialization.Serializable
 
 /**
  * Interface for all provider adapters (Nuvio, Stremio, Cloudstream).

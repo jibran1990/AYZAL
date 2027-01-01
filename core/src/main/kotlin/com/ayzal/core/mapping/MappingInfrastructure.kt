@@ -99,16 +99,16 @@ class DuplicateDetector {
         val idParts = mutableListOf<String>()
 
         // Priority 1: External IDs
-        if (externalIds.tmdb.isNotNullOrEmpty()) {
+        if (externalIds.tmdb?.isNotEmpty() == true) {
             idParts.add("tmdb:${externalIds.tmdb}")
         }
-        if (externalIds.imdb.isNotNullOrEmpty()) {
+        if (externalIds.imdb?.isNotEmpty() == true) {
             idParts.add("imdb:${externalIds.imdb}")
         }
-        if (externalIds.tvdb.isNotNullOrEmpty()) {
+        if (externalIds.tvdb?.isNotEmpty() == true) {
             idParts.add("tvdb:${externalIds.tvdb}")
         }
-        if (externalIds.trakt.isNotNullOrEmpty()) {
+        if (externalIds.trakt?.isNotEmpty() == true) {
             idParts.add("trakt:${externalIds.trakt}")
         }
 

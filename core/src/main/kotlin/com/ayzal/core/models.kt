@@ -3,15 +3,7 @@ package com.ayzal.core.model
 /**
  * Unified internal model for media content, shared across all provider ecosystems.
  */
-package com.ayzal.core.model
-
-import kotlinx.serialization.KSerializer
 import kotlinx.serialization.Serializable
-import kotlinx.serialization.Serializable.SerializationPrefix
-import kotlinx.serialization.json.JsonConfiguration
-import kotlinx.serialization.json.JsonElement
-import kotlinx.serialization.json.JsonIgnore
-import kotlinx.serialization.UnknownPolymorphismStrategy
 
 /**
  * Unified media model representing movies and series across all provider ecosystems.
