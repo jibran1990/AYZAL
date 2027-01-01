@@ -14,7 +14,6 @@ import okhttp3.Request
 import okhttp3.Response
 import java.io.IOException
 import java.util.*
-import kotlin.time.megapixels
 
 /**
  * Clean-room Nuvio add-on protocol adapter.
