@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="title_general">General</string>
+    <string name="title_providers">Providers</string>
+    <string name="title_playback">Playback</string>
+    <string name="title_storage">Storage</string>
+    <string name="title_system">System</string>
+    <string name="appearance">Appearance</string>
+    <string name="language">Language</string>
+    <string name="home_screen">Home Screen</string>
+    <string name="animation_settings">Animation Settings</string>
+    <string name="nuvio_addons">Nuvio Add-ons</string>
+    <string name="stremio_addons">Stremio Add-ons</string>
+    <string name="cloudstream_repos">Cloudstream Repositories</string>
+    <string name="updates">Updates</string>
+    <string name="diagnostics">Provider Diagnostics</string>
+    <string name="player_settings">Player Settings</string>
+    <string name="default_subtitles">Default subtitles</string>
+    <string name="default_audio_language">Default audio language</string>
+    <string name="playback_quality">Playback quality</string>
+    <string name="auto_play_next">Auto-play next episode</string>
+    <string name="skip_intro">Skip intro</string>
+    <string name="skip_outro">Skip outro</string>
+    <string name="cache_management">Cache Management</string>
+    <string name="memory_usage">Memory Usage</string>
+    <string name="app_version">App Version</string>
+    <string name="database_size">Database Size</string>
+    <string name="playback_startup_time">Playback Startup Time</string>
+    <string name="error_logs">Error Logs</string>
+    <string name="export_config">Export Configuration</string>
+    <string name="import_config">Import Configuration</string>
