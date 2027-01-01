@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="title_my_list">My List</string>
+    <string name="title_watch_history">Watch History</string>
+    <string name="title_continue_watching">Continue Watching</string>
+    <string name="no_content">No content</string>
+    <string name="remove_from_list">Remove from list</string>
