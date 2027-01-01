@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="action_search">Search</string>
+    <string name="placeholder_search">Search AYZAL...</string>
+    <string name="clear_search">Clear</string>
+    <string name="no_results">No results found</string>
+    <string name="recent_searches">Recent searches</string>
