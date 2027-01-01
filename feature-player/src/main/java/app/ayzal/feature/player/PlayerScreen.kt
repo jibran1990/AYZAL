@@ -471,7 +471,6 @@ fun PlayerScreen(
                 modifier = Modifier.fillMaxSize(),
                 factory = { ctx ->
                     PlayerView(ctx).apply {
-                        player = ayzalPlayer.player
                         setUseController(true)
                         controllerShowTimeoutMs = 4000
                         controllerAutoShow = true
@@ -481,7 +480,9 @@ fun PlayerScreen(
                     }
                 },
                 update = { view ->
-                    if (view.player !== ayzalPlayer.player) view.player = ayzalPlayer.player
+                    if (view.player !== ayzalPlayer.player) {
+                        view.setPlayer(ayzalPlayer.player)
+                    }
                 },
             )
 

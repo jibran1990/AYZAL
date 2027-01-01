@@ -56,9 +56,9 @@ class NuvioResultMapper : StremioResultMapper(Ecosystem.NUVIO) {
         )
     }
 
-    override fun videoToEpisode(v: AddonVideo): UnifiedEpisode {
-        val base = super.videoToEpisode(v)
-        return base.copy(thumbnail = v.thumbnail ?: v.seasonPoster)
+    override fun videoToEpisode(v: AddonVideo, seasonPosters: Map<String, String> = emptyMap()): UnifiedEpisode {
+        val base = super.videoToEpisode(v, seasonPosters)
+        return base.copy(thumbnail = v.thumbnail ?: v.seasonPoster ?: seasonPosters[v.season.toString()])
     }
 }
 

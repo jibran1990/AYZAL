@@ -227,7 +227,7 @@ fun LibraryScreen(
                                 row = row,
                                 onClick = {
                                     val rowProviderId = row.providerId
-                                    if (rowProviderId.isNotBlank()) {
+                                    if (rowProviderId != null && rowProviderId.isNotBlank()) {
                                         onOpenMedia(
                                             UnifiedMedia(
                                                 id = row.mediaId,

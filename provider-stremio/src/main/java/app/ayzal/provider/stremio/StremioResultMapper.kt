@@ -74,18 +74,18 @@ open class StremioResultMapper(
             country = meta.country,
             language = meta.language,
             status = meta.status,
-            episodes = meta.videos.map { videoToEpisode(it) },
+            episodes = meta.videos.map { videoToEpisode(it, meta.seasonPosters) },
             trailerYtId = meta.trailers.firstOrNull()?.source,
             defaultVideoId = meta.defaultVideoId,
         )
 
-    protected open fun videoToEpisode(v: AddonVideo): UnifiedEpisode = UnifiedEpisode(
+    protected open fun videoToEpisode(v: AddonVideo, seasonPosters: Map<String, String> = emptyMap()): UnifiedEpisode = UnifiedEpisode(
         id = v.id,
         title = v.title,
         season = v.season,
         episode = v.episode,
         overview = v.overview,
-        thumbnail = v.thumbnail,
+        thumbnail = v.thumbnail ?: seasonPosters[v.season.toString()] ?: v.seasonPoster,
         released = v.released,
         runtime = v.runtime,
         available = v.available,
