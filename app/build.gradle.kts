@@ -1,3 +1,5 @@
+import java.io.File
+
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.android)
@@ -9,7 +11,7 @@ val tmdbApiKey: String = (System.getenv("TMDB_API_KEY") ?: (project.findProperty
 // Release signing is supplied through environment variables by CI (keystore file decoded from a secret).
 // When no keystore is present, release builds stay unsigned; debug builds use the default debug key.
 val releaseKeystorePath: String? = System.getenv("AYZAL_KEYSTORE_PATH")?.takeIf { it.isNotBlank() }
-val hasReleaseKeystore: Boolean = releaseKeystorePath != null && java.io.File(releaseKeystorePath).exists()
+val hasReleaseKeystore: Boolean = releaseKeystorePath != null && File(releaseKeystorePath).exists()
 
 android {
     namespace = "app.ayzal"
@@ -29,7 +31,7 @@ android {
     signingConfigs {
         if (hasReleaseKeystore) {
             create("release") {
-                storeFile = java.io.File(releaseKeystorePath!!)
+                storeFile = File(releaseKeystorePath!!)
                 storePassword = System.getenv("AYZAL_KEYSTORE_PASSWORD") ?: ""
                 keyAlias = System.getenv("AYZAL_KEY_ALIAS")?.takeIf { it.isNotBlank() } ?: "phone"
                 keyPassword = System.getenv("AYZAL_KEY_PASSWORD")?.takeIf { it.isNotBlank() }
