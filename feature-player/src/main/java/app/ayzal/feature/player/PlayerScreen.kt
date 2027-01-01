@@ -849,7 +849,7 @@ private fun SourceRow(stream: UnifiedStream, isCurrent: Boolean, failed: Boolean
                 if (!stream.description.isNullOrBlank()) {
                     Spacer(Modifier.height(3.dp))
                     Text(
-                        text = stream.description,
+                        text = stream.description.orEmpty(),
                         color = AyzalColors.Dim,
                         style = MaterialTheme.typography.labelSmall,
                         maxLines = 2,
@@ -924,7 +924,7 @@ private fun EpisodesSheet(
                         )
                         if (!ep.overview.isNullOrBlank()) {
                             Text(
-                                text = ep.overview,
+                                text = ep.overview.orEmpty(),
                                 color = AyzalColors.Muted,
                                 style = MaterialTheme.typography.labelSmall,
                                 maxLines = 2,

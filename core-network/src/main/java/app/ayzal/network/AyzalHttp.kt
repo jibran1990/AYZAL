@@ -65,7 +65,7 @@ class AyzalHttp(
                 override fun onResponse(call: Call, response: Response) {
                     try {
                         response.use { r ->
-                            val body = r.body?.string().orEmpty()
+                            val body = r.body.string()
                             val headerMap = buildMap {
                                 for (name in r.headers.names()) {
                                     put(name, r.headers[name].orEmpty())

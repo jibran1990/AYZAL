@@ -94,7 +94,7 @@ class MetadataClientsTest {
     /* -------------------------------------- TMDB --------------------------------------- */
 
     @Test
-    fun tmdb_disabledWithoutApiKey() = runBlocking {
+    fun tmdb_disabledWithoutApiKey(): Unit = runBlocking {
         val client = TmdbClient(AyzalHttp(), apiKey = null)
         assertFalse(client.enabled)
         assertNull(client.enricher().lookup(UnifiedMedia(id = "tt1", title = "X", providerId = "p"), MediaType.MOVIE))
@@ -220,7 +220,7 @@ class MetadataClientsTest {
     }
 
     @Test
-    fun tmdb_lookupByImdbAndSeasonEpisodesOverHttp() = runBlocking {
+    fun tmdb_lookupByImdbAndSeasonEpisodesOverHttp(): Unit = runBlocking {
         val server = MockWebServer()
         server.start()
         val http = AyzalHttp()

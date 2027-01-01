@@ -459,10 +459,11 @@ private fun DetailsHeader(
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
             )
-            if (media.rating != null && media.rating > 0) {
+            val rating = media.rating
+            if (rating != null && rating > 0) {
                 Spacer(Modifier.height(4.dp))
                 Text(
-                    text = "★ ${"%.1f".format(media.rating)}" + if (media.genres.isNotEmpty()) "  •  " + media.genres.take(3).joinToString(" • ") else "",
+                    text = "★ ${"%.1f".format(rating)}" + if (media.genres.isNotEmpty()) "  •  " + media.genres.take(3).joinToString(" • ") else "",
                     color = AyzalColors.Success,
                     style = MaterialTheme.typography.labelMedium,
                     fontWeight = FontWeight.Bold,
@@ -497,9 +498,10 @@ private fun DetailsHeader(
                     SecondaryButton(text = "Trailer", onClick = onPlayTrailer)
                 }
             }
-            if (resumeLabel != null && media.mediaType != MediaType.SERIES) {
+            val resumeText = resumeLabel
+            if (resumeText != null && media.mediaType != MediaType.SERIES) {
                 Spacer(Modifier.height(6.dp))
-                Text(resumeLabel, color = AyzalColors.Muted, style = MaterialTheme.typography.labelSmall)
+                Text(resumeText, color = AyzalColors.Muted, style = MaterialTheme.typography.labelSmall)
             }
         }
     }
@@ -510,7 +512,7 @@ private fun DetailsInfo(media: UnifiedMedia, result: DetailsResult?) {
     Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp)) {
         if (media.cast.isNotEmpty()) {
             InfoRow("Cast", media.cast.take(8).joinToString(", ") { credit ->
-                if (credit.character.isNullOrBlank()) credit.name else "${credit.name} (${credit.character})"
+                if (credit.character.isNullOrBlank()) credit.name else "${credit.name} (${credit.character.orEmpty()})"
             })
         }
         if (media.director.isNotEmpty()) InfoRow("Director", media.director.joinToString(", "))

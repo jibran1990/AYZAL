@@ -28,7 +28,7 @@ abstract class AyzalDatabase : RoomDatabase() {
     companion object {
         fun build(context: Context): AyzalDatabase =
             Room.databaseBuilder(context.applicationContext, AyzalDatabase::class.java, "ayzal.db")
-                .fallbackToDestructiveMigration()
+                .fallbackToDestructiveMigration(dropAllTables = true)
                 .build()
     }
 }

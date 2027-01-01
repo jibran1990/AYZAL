@@ -213,7 +213,7 @@ class AddonProtocolClientTest {
     /* ----------------------------------- HTTP protocol ----------------------------------- */
 
     @Test
-    fun protocol_fetchesEveryResourceAndPropagatesManifestQuery() = runBlocking {
+    fun protocol_fetchesEveryResourceAndPropagatesManifestQuery(): Unit = runBlocking {
         val server = MockWebServer()
         server.start()
         val http = AyzalHttp()
@@ -292,7 +292,7 @@ class AddonProtocolClientTest {
     }
 
     @Test
-    fun protocol_reportsHttpErrorsAndInvalidJsonAsProviderException() = runBlocking {
+    fun protocol_reportsHttpErrorsAndInvalidJsonAsProviderException(): Unit = runBlocking {
         val server = MockWebServer()
         server.start()
         val http = AyzalHttp()
@@ -340,7 +340,7 @@ class AddonProtocolClientTest {
     }
 
     @Test
-    fun protocol_connectionFailureIsWrappedInProviderException() = runBlocking {
+    fun protocol_connectionFailureIsWrappedInProviderException(): Unit = runBlocking {
         val server = MockWebServer()
         server.start()
         val url = server.url("/addon/manifest.json").toString()
@@ -358,7 +358,7 @@ class AddonProtocolClientTest {
     /* --------------------------------- Stremio client ------------------------------------ */
 
     @Test
-    fun stremioClient_mapsCatalogMetaStreamsAndSubtitles() = runBlocking {
+    fun stremioClient_mapsCatalogMetaStreamsAndSubtitles(): Unit = runBlocking {
         val server = MockWebServer()
         server.start()
         val http = AyzalHttp()

@@ -171,7 +171,7 @@ class NuvioAddonClientTest {
     /* --------------------------------- client + HTTP ----------------------------------- */
 
     @Test
-    fun client_fetchesMetaAndMapsNuvioFieldsAndEpisodes() = runBlocking {
+    fun client_fetchesMetaAndMapsNuvioFieldsAndEpisodes(): Unit = runBlocking {
         val server = MockWebServer()
         server.start()
         val http = AyzalHttp()
@@ -234,7 +234,7 @@ class NuvioAddonClientTest {
     }
 
     @Test
-    fun client_withoutCachedMetaFetchesSeriesMetaForEmbeddedStreams() = runBlocking {
+    fun client_withoutCachedMetaFetchesSeriesMetaForEmbeddedStreams(): Unit = runBlocking {
         val server = MockWebServer()
         server.start()
         val http = AyzalHttp()
@@ -264,7 +264,7 @@ class NuvioAddonClientTest {
     }
 
     @Test
-    fun client_malformedEmbeddedStreamDoesNotHideOtherStreams() = runBlocking {
+    fun client_malformedEmbeddedStreamDoesNotHideOtherStreams(): Unit = runBlocking {
         val server = MockWebServer()
         server.start()
         val http = AyzalHttp()
@@ -295,7 +295,7 @@ class NuvioAddonClientTest {
     }
 
     @Test
-    fun factory_installNormalizesManifestUrlAndUsesNuvioMapper() = runBlocking {
+    fun factory_installNormalizesManifestUrlAndUsesNuvioMapper(): Unit = runBlocking {
         val server = MockWebServer()
         server.start()
         val http = AyzalHttp()
@@ -320,7 +320,7 @@ class NuvioAddonClientTest {
     }
 
     @Test
-    fun factory_installRejectsInvalidManifest() = runBlocking {
+    fun factory_installRejectsInvalidManifest(): Unit = runBlocking {
         val server = MockWebServer()
         server.start()
         val http = AyzalHttp()

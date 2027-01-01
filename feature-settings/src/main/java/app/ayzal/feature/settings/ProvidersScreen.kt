@@ -395,7 +395,7 @@ private fun ProviderCard(
         }
         if (!d.description.isNullOrBlank()) {
             Spacer(Modifier.height(6.dp))
-            Text(d.description, color = AyzalColors.Muted, style = MaterialTheme.typography.bodySmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            Text(d.description.orEmpty(), color = AyzalColors.Muted, style = MaterialTheme.typography.bodySmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
         }
         Spacer(Modifier.height(6.dp))
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -421,7 +421,7 @@ private fun ProviderCard(
         }
         if (!h.lastError.isNullOrBlank()) {
             Spacer(Modifier.height(4.dp))
-            Text(h.lastError, color = AyzalColors.Red, style = MaterialTheme.typography.labelSmall, maxLines = 3, overflow = TextOverflow.Ellipsis)
+            Text(h.lastError.orEmpty(), color = AyzalColors.Red, style = MaterialTheme.typography.labelSmall, maxLines = 3, overflow = TextOverflow.Ellipsis)
         }
         if (d.capabilities.isNotEmpty()) {
             Spacer(Modifier.height(6.dp))
@@ -434,7 +434,7 @@ private fun ProviderCard(
         if (!d.compatibility.isNullOrBlank()) {
             Spacer(Modifier.height(4.dp))
             Text(
-                text = d.compatibility,
+                text = d.compatibility.orEmpty(),
                 color = AyzalColors.Dim,
                 style = MaterialTheme.typography.labelSmall,
                 maxLines = 4,
@@ -636,7 +636,7 @@ private fun AddonsTab(container: AyzalContainer, statuses: List<ProviderStatus>)
                         overflow = TextOverflow.Ellipsis,
                     )
                     if (!status.health.lastError.isNullOrBlank()) {
-                        Text(status.health.lastError, color = AyzalColors.Red, style = MaterialTheme.typography.labelSmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                        Text(status.health.lastError.orEmpty(), color = AyzalColors.Red, style = MaterialTheme.typography.labelSmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
                     }
                 }
                 Spacer(Modifier.width(8.dp))
