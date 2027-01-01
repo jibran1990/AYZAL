@@ -128,16 +128,16 @@ fun AyzalScreen(
                             NavigationBarItem(
                                 selected = selectedDestination.value == item,
                                 icon = { Icon(
-                                    painter = painterResource(id = when (item) {
-                                        NavigationDestination.HOME -> R.drawable.ic_home
-                                        NavigationDestination.MOVIES -> R.drawable.ic_movies
-                                        NavigationDestination.TV_SHOWS -> R.drawable.ic_tv_shows
-                                        NavigationDestination.SEARCH -> R.drawable.ic_search
-                                        NavigationDestination.MY_LIST -> R.drawable.ic_my_list
-                                        NavigationDestination.CONTINUE_WATCHING -> R.drawable.ic_continue
-                                        NavigationDestination.PROFILES -> R.drawable.ic_profile
-                                        NavigationDestination.SETTINGS -> R.drawable.ic_settings
-                                    }),
+                                    imageVector = when (item) {
+                                        NavigationDestination.HOME -> Icons.Filled.Home
+                                        NavigationDestination.MOVIES -> Icons.Filled.Movie
+                                        NavigationDestination.TV_SHOWS -> Icons.Filled.Television
+                                        NavigationDestination.SEARCH -> Icons.Filled.Search
+                                        NavigationDestination.MY_LIST -> Icons.Filled.Bookmark
+                                        NavigationDestination.CONTINUE_WATCHING -> Icons.Filled.History
+                                        NavigationDestination.PROFILES -> Icons.Filled.Person
+                                        NavigationDestination.SETTINGS -> Icons.Filled.Settings
+                                    },
                                     contentDescription = null
                                 ) },
                                 label = { Text(item.label) }
@@ -148,14 +148,14 @@ fun AyzalScreen(
                     // Bottom navigation for phone
                     BottomNavigation(
                         selectedItemId = when (selectedDestination.value) {
-                            NavigationDestination.HOME -> R.id.nav_home
-                            NavigationDestination.MOVIES -> R.id.nav_movies
-                            NavigationDestination.TV_SHOWS -> R.id.nav_tv_shows
-                            NavigationDestination.SEARCH -> R.id.nav_search
-                            NavigationDestination.MY_LIST -> R.id.nav_my_list
-                            NavigationDestination.CONTINUE_WATCHING -> R.id.nav_continue_watching
-                            NavigationDestination.PROFILES -> R.id.nav_profiles
-                            NavigationDestination.SETTINGS -> R.id.nav_settings
+                            NavigationDestination.HOME -> 1
+                            NavigationDestination.MOVIES -> 2
+                            NavigationDestination.TV_SHOWS -> 3
+                            NavigationDestination.SEARCH -> 4
+                            NavigationDestination.MY_LIST -> 5
+                            NavigationDestination.CONTINUE_WATCHING -> 6
+                            NavigationDestination.PROFILES -> 7
+                            NavigationDestination.SETTINGS -> 8
                         }
                     ) {
                         navBarItems.forEach { item ->

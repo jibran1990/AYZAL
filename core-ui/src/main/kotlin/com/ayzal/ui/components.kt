@@ -114,14 +114,14 @@ fun NavigationRailItem(
     icon: androidx.compose.ui.graphics.VectorIcon = Icons.Filled.Home
 ) {
     val label = when (destination) {
-        NavigationDestination.HOME -> R.string.navigation_home
-        NavigationDestination.MOVIES -> R.string.navigation_movies
-        NavigationDestination.TV_SHOWS -> R.string.navigation_tv_shows
-        NavigationDestination.SEARCH -> R.string.navigation_search
-        NavigationDestination.MY_LIST -> R.string.navigation_my_list
-        NavigationDestination.CONTINUE_WATCHING -> R.string.navigation_continue_watching
-        NavigationDestination.PROFILES -> R.string.navigation_profiles
-        NavigationDestination.SETTINGS -> R.string.navigation_settings
+        NavigationDestination.HOME -> "Home"
+        NavigationDestination.MOVIES -> "Movies"
+        NavigationDestination.TV_SHOWS -> "TV Shows"
+        NavigationDestination.SEARCH -> "Search"
+        NavigationDestination.MY_LIST -> "My List"
+        NavigationDestination.CONTINUE_WATCHING -> "Continue Watching"
+        NavigationDestination.PROFILES -> "Profiles"
+        NavigationDestination.SETTINGS -> "Settings"
     }
     
     Surface(

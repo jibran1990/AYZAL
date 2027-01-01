@@ -60,7 +60,7 @@ fun HomeScreen(
         bottomBar = {
             // Bottom navigation for phone
             BottomNavigation(
-                selectedItemId = R.id.nav_home
+                selectedItemId = 1
             ) {
                 val items = if (true) { // TV check done inside BoxWithConstraints below
                     NavigationDestination.PhoneNavBarItems
