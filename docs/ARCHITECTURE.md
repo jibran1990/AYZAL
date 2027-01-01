@@ -260,7 +260,7 @@ DataStore preferences:
     showing an error card with Retry/Back when none remain;
   - loading overlay while sources are gathered / buffered; ended overlay with Next Episode,
     Replay, Details and Back;
-  - progress saved every 15 s while playing and on pause/stop/end via `container.appScope`;
+  - progress saved every 5 s while playing (first save after 5 s of playback) and on pause/stop/end via `container.appScope`;
     history recorded at start and at ≥ 95 % watched;
   - restores resume position from `ProgressRepository.latestFor` unless started over or
     finished; respects `autoPlayNext`, preferred subtitle/audio languages from Settings.

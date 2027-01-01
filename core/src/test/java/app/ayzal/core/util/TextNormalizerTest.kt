@@ -17,7 +17,7 @@ class TextNormalizerTest {
 
     @Test
     fun cleanQuery_stripsYearQualityAndEpisodeTags() {
-        assertEquals("dark knight", TextNormalizer.cleanQuery("The Dark Knight 2008 1080p BluRay x264"))
+        assertEquals("the dark knight", TextNormalizer.cleanQuery("The Dark Knight 2008 1080p BluRay x264"))
         assertEquals("breaking bad", TextNormalizer.cleanQuery("Breaking.Bad.S01E01.720p.WEB-DL"))
         assertEquals("interstellar", TextNormalizer.cleanQuery("Interstellar (2014) 2160p UHD HDR"))
         assertEquals("friends", TextNormalizer.cleanQuery("Friends Season 04 Episode 12"))

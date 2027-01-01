@@ -73,7 +73,7 @@ See [`docs/INSTALL.md`](docs/INSTALL.md) for side-loading instructions and first
     fallback to the next playable source when a source fails;
   - embedded and add-on subtitles; subtitle on/off, track picker and preferred subtitle
     language; audio track picker and preferred audio language; playback speed (0.25×–2×);
-  - episodes sheet with Next Episode; resume from saved position; progress saved every 15 s
+  - episodes sheet with Next Episode; resume from saved position; progress saved every 5 s
     (and on pause/stop) with history recording at 95 % watched; auto-play next episode
     toggle; end-of-playback overlay with Next Episode / Replay / Details / Back.
 - **Library:** My List, Continue Watching (per profile) and History (with "remove from
