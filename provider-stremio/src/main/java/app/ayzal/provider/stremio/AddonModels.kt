@@ -220,17 +220,21 @@ internal fun JsonObject.long(key: String): Long? = rawStr(key)?.trim()?.toLongOr
 internal fun JsonObject.dbl(key: String): Double? = rawStr(key)?.trim()?.toDoubleOrNull()
 internal fun JsonObject.bool(key: String): Boolean? = (this[key] as? JsonPrimitive)?.booleanOrNull
 
-internal fun JsonObject.stringList(key: String): List<String> =
-    (this[key]?.arr() ?: return emptyList()).mapNotNull { el ->
+internal fun JsonObject.stringList(key: String): List<String> {
+    val arr = this[key]?.arr() ?: return emptyList()
+    return arr.mapNotNull { el ->
         when (el) {
             is JsonPrimitive -> el.contentOrNull?.takeIf { it.isNotBlank() }
             is JsonObject -> el.str("name")
             else -> null
         }
     }
+}
 
-internal fun JsonObject.objList(key: String): List<JsonObject> =
-    (this[key]?.arr() ?: return emptyList()).mapNotNull { it as? JsonObject }
+internal fun JsonObject.objList(key: String): List<JsonObject> {
+    val arr = this[key]?.arr() ?: return emptyList()
+    return arr.mapNotNull { it as? JsonObject }
+}
 
 internal fun JsonObject.stringMap(key: String): Map<String, String> {
     val o = this[key]?.obj() ?: return emptyMap()

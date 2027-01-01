@@ -177,10 +177,11 @@ private fun HeroSlide(
                     overflow = TextOverflow.Ellipsis,
                 )
             }
-            if (!media.description.isNullOrBlank()) {
+            val description = media.description
+            if (!description.isNullOrBlank()) {
                 Spacer(Modifier.height(6.dp))
                 Text(
-                    text = media.description,
+                    text = description,
                     color = AyzalColors.Muted,
                     style = MaterialTheme.typography.bodySmall,
                     maxLines = 3,

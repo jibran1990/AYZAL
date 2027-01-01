@@ -293,12 +293,12 @@ fun DetailsScreen(
                         )
                     }
                 }
-                if (!media.description.isNullOrBlank()) {
+                if (!media.description.orEmpty().isBlank()) {
                     item(key = "overview") {
                         Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
                             Text("Overview", color = AyzalColors.White, style = MaterialTheme.typography.titleMedium)
                             Spacer(Modifier.height(6.dp))
-                            Text(media.description, color = AyzalColors.Muted, style = MaterialTheme.typography.bodyMedium)
+                            Text(media.description.orEmpty(), color = AyzalColors.Muted, style = MaterialTheme.typography.bodyMedium)
                         }
                     }
                 }
@@ -516,8 +516,8 @@ private fun DetailsInfo(media: UnifiedMedia, result: DetailsResult?) {
         if (media.director.isNotEmpty()) InfoRow("Director", media.director.joinToString(", "))
         if (media.writer.isNotEmpty()) InfoRow("Writers", media.writer.joinToString(", "))
         if (media.genres.isNotEmpty()) InfoRow("Genres", media.genres.joinToString(", "))
-        if (!media.country.isNullOrBlank()) InfoRow("Country", media.country)
-        if (!media.status.isNullOrBlank()) InfoRow("Status", media.status)
+        if (!media.country.isNullOrBlank()) InfoRow("Country", media.country.orEmpty())
+        if (!media.status.isNullOrBlank()) InfoRow("Status", media.status.orEmpty())
         val sources = result?.sources.orEmpty()
         if (sources.isNotEmpty()) InfoRow("Metadata", sources.distinct().joinToString(" · "))
     }
@@ -587,10 +587,10 @@ private fun EpisodeRow(
                 if (meta.isNotBlank()) {
                     Text(meta, color = AyzalColors.Red, style = MaterialTheme.typography.labelSmall, modifier = Modifier.padding(top = 2.dp))
                 }
-                if (!episode.overview.isNullOrBlank()) {
+                if (!episode.overview.orEmpty().isBlank()) {
                     Spacer(Modifier.height(4.dp))
                     Text(
-                        text = episode.overview,
+                        text = episode.overview.orEmpty(),
                         color = AyzalColors.Muted,
                         style = MaterialTheme.typography.bodySmall,
                         maxLines = if (focused) 4 else 2,

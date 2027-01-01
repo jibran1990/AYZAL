@@ -226,14 +226,15 @@ fun LibraryScreen(
                             HistoryRow(
                                 row = row,
                                 onClick = {
-                                    if (!row.providerId.isNullOrBlank()) {
+                                    val rowProviderId = row.providerId
+                                    if (rowProviderId.isNotBlank()) {
                                         onOpenMedia(
                                             UnifiedMedia(
                                                 id = row.mediaId,
                                                 title = row.title,
                                                 poster = row.poster,
                                                 mediaType = MediaType.fromKey(row.mediaType),
-                                                providerId = row.providerId,
+                                                providerId = rowProviderId,
                                                 ecosystem = if (row.mediaId.startsWith("cs:")) Ecosystem.CLOUDSTREAM else Ecosystem.STREMIO,
                                             ),
                                         )

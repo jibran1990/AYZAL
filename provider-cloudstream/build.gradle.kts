@@ -14,9 +14,6 @@ android {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
     }
-    kotlinOptions {
-        jvmTarget = "17"
-    }
 }
 
 android {
@@ -39,12 +36,24 @@ android {
     }
 }
 
+// Android provides org.json at runtime; NiceHttp (pulled in by the CloudStream library)
+// declares a duplicate copy that must not be packaged into the APK.
+configurations.configureEach {
+    exclude(group = "org.json", module = "json")
+}
+
 dependencies {
     api(project(":provider-api"))
     implementation(project(":core-network"))
-    api(libs.cloudstream.library)
+    implementation(libs.cloudstream.library)
     implementation(libs.jackson.module.kotlin)
     implementation(libs.kotlinx.coroutines.android)
     implementation(libs.kotlinx.serialization.json)
     testImplementation(libs.junit)
+}
+
+kotlin {
+    compilerOptions {
+        jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17)
+    }
 }

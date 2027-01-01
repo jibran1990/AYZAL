@@ -39,7 +39,7 @@ jobs:
       - name: Set up Gradle 8.9
         uses: gradle/actions/setup-gradle@v4
         with:
-          gradle-version: "8.9"
+          gradle-version: "8.14.9"
 
       - name: Ensure Android SDK platform 35 and build-tools 35.0.0
         run: |
