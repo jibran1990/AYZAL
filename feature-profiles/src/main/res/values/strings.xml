@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="select_profile">Select Profile</string>
+    <string name="create_profile">Create New Profile</string>
+    <string name="manage_profiles">Manage Profiles</string>
+    <string name="kids_profile_restricted">Kids profile: Restricted content only</string>
