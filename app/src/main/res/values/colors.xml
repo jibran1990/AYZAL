@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="ic_launcher_background">#FF000000</color>
+    <color name="ayzal_black">#FF000000</color>
+    <color name="ayzal_surface">#FF141414</color>
+    <color name="ayzal_red">#FFE50914</color>
+    <color name="ayzal_white">#FFFFFFFF</color>
+</resources>

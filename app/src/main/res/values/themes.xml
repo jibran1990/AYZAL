@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+
+    <!-- App theme: black, edge-to-edge, no action bar. Compose draws everything. -->
+    <style name="Theme.Ayzal" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/ayzal_black</item>
+        <item name="android:colorBackground">@color/ayzal_black</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+        <item name="android:windowLightStatusBar">false</item>
+        <item name="android:windowLightNavigationBar">false</item>
+        <item name="android:windowLayoutInDisplayCutoutMode">shortEdges</item>
+        <item name="android:windowDrawsSystemBarBackgrounds">true</item>
+    </style>
+
+    <!-- Android 12+ splash screen theme; hands off to Theme.Ayzal once the first frame is ready. -->
+    <style name="Theme.Ayzal.Splash" parent="Theme.SplashScreen">
+        <item name="windowSplashScreenBackground">@color/ayzal_black</item>
+        <item name="windowSplashScreenAnimatedIcon">@drawable/ic_splash_logo</item>
+        <item name="windowSplashScreenAnimationDuration">400</item>
+        <item name="postSplashScreenTheme">@style/Theme.Ayzal</item>
+    </style>
+
+</resources>

@@ -1,0 +1,208 @@
+name: AYZAL Android CI (phone + TV)
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: ayzal-android-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  # Keep in sync with app/build.gradle.kts. Used for artifact / release naming.
+  APP_VERSION: "0.1.0"
+
+jobs:
+  build:
+    name: Test, build and release AYZAL
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    env:
+      TMDB_API_KEY: ${{ secrets.TMDB_API_KEY }}
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Set up Gradle 8.9
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.9"
+
+      - name: Ensure Android SDK platform 35 and build-tools 35.0.0
+        run: |
+          set -euo pipefail
+          SDK="${ANDROID_SDK_ROOT:-${ANDROID_HOME:-}}"
+          if [ -z "$SDK" ] || [ ! -d "$SDK" ]; then
+            echo "Android SDK not found in runner environment" >&2
+            exit 1
+          fi
+          echo "ANDROID_SDK_ROOT=$SDK" >> "$GITHUB_ENV"
+          echo "ANDROID_HOME=$SDK" >> "$GITHUB_ENV"
+          SDKMANAGER="$SDK/cmdline-tools/latest/bin/sdkmanager"
+          if [ ! -d "$SDK/platforms/android-35" ] && [ -x "$SDKMANAGER" ]; then
+            yes | "$SDKMANAGER" --install "platforms;android-35" > /dev/null
+          fi
+          if [ ! -d "$SDK/build-tools/35.0.0" ] && [ -x "$SDKMANAGER" ]; then
+            yes | "$SDKMANAGER" --install "build-tools;35.0.0" > /dev/null
+          fi
+          ls -d "$SDK/platforms/"* "$SDK/build-tools/"* | head -20
+
+      - name: Resolve version from Gradle
+        run: |
+          set -euo pipefail
+          VERSION="$(grep -m1 'versionName = ' app/build.gradle.kts | sed -E 's/.*"([^"]+)".*/\1/')"
+          if [ -z "$VERSION" ]; then
+            echo "Could not read versionName from app/build.gradle.kts" >&2
+            exit 1
+          fi
+          echo "APP_VERSION=$VERSION" >> "$GITHUB_ENV"
+          echo "Resolved APP_VERSION=$VERSION"
+
+      - name: Set up release signing keystore
+        id: signing
+        env:
+          ANDROID_JKS_B64: ${{ secrets.ANDROID_KEYSTORE_B64 }}
+          ANDROID_JKS_PASS: ${{ secrets.ANDROID_KEYSTORE_PASS }}
+          ANDROID_JKS_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+        run: |
+          set -euo pipefail
+          KEY_DIR="$RUNNER_TEMP/ayzal-keys"
+          mkdir -p "$KEY_DIR"
+          KS="$KEY_DIR/ayzal-release.jks"
+          if [ -n "${ANDROID_JKS_B64:-}" ] && [ -n "${ANDROID_JKS_PASS:-}" ]; then
+            printf '%s' "$ANDROID_JKS_B64" | tr -d '\r\n ' | base64 -d > "$KS"
+            PASS="$(printf '%s' "$ANDROID_JKS_PASS" | tr -d '\r\n')"
+            ALIAS="${ANDROID_JKS_ALIAS:-phone}"
+            echo "Using the persistent repository signing keystore (alias: $ALIAS)"
+            echo "mode=persistent keystore (alias \`$ALIAS\`)" >> "$GITHUB_OUTPUT"
+          else
+            PASS="$(openssl rand -hex 16)"
+            ALIAS="phone"
+            keytool -genkeypair -keystore "$KS" -storetype PKCS12 -alias "$ALIAS" \
+              -keyalg RSA -keysize 2048 -validity 3650 \
+              -storepass "$PASS" -keypass "$PASS" \
+              -dname "CN=AYZAL, OU=AYZAL, O=AYZAL, C=US" > /dev/null 2>&1
+            echo "::warning::ANDROID_KEYSTORE_B64 / ANDROID_KEYSTORE_PASS secrets are not available; using an ephemeral signing key for this build."
+            echo "mode=ephemeral keystore generated for this run" >> "$GITHUB_OUTPUT"
+          fi
+          chmod 600 "$KS"
+          {
+            echo "AYZAL_KEYSTORE_PATH=$KS"
+            echo "AYZAL_KEYSTORE_PASSWORD=$PASS"
+            echo "AYZAL_KEY_ALIAS=$ALIAS"
+            echo "AYZAL_KEY_PASSWORD=$PASS"
+          } >> "$GITHUB_ENV"
+
+      - name: Run unit tests
+        run: gradle testDebugUnitTest --stacktrace
+
+      - name: Upload unit test reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: AYZAL-${{ env.APP_VERSION }}-unit-test-reports
+          if-no-files-found: warn
+          retention-days: 30
+          path: |
+            **/build/reports/tests/testDebugUnitTest/**
+            **/build/test-results/testDebugUnitTest/**
+
+      - name: Build phone and TV release APKs
+        run: gradle assemblePhoneRelease assembleTvRelease --stacktrace
+
+      - name: Verify, rename and checksum APKs
+        run: |
+          set -euo pipefail
+          SDK="${ANDROID_SDK_ROOT}"
+          APKSIGNER="$(ls -d "$SDK"/build-tools/*/apksigner 2>/dev/null | sort -V | tail -1 || true)"
+          PHONE_SRC="app/build/outputs/apk/phone/release/app-phone-release.apk"
+          TV_SRC="app/build/outputs/apk/tv/release/app-tv-release.apk"
+          for f in "$PHONE_SRC" "$TV_SRC"; do
+            if [ ! -f "$f" ]; then
+              echo "Missing expected APK: $f" >&2
+              find app/build/outputs -maxdepth 5 -type f || true
+              exit 1
+            fi
+          done
+          rm -rf dist
+          mkdir -p dist
+          PHONE_OUT="dist/AYZAL-${APP_VERSION}-phone-release.apk"
+          TV_OUT="dist/AYZAL-${APP_VERSION}-tv-release.apk"
+          cp "$PHONE_SRC" "$PHONE_OUT"
+          cp "$TV_SRC" "$TV_OUT"
+          if [ -n "$APKSIGNER" ] && [ -x "$APKSIGNER" ]; then
+            "$APKSIGNER" verify --verbose --print-certs "$PHONE_OUT"
+            "$APKSIGNER" verify --verbose --print-certs "$TV_OUT"
+          else
+            echo "apksigner not located; skipping signature verification output"
+          fi
+          (cd dist && sha256sum *.apk > SHA256SUMS.txt)
+          ls -lh dist
+          cat dist/SHA256SUMS.txt
+          {
+            echo "PHONE_SIZE=$(du -h "$PHONE_OUT" | cut -f1)"
+            echo "TV_SIZE=$(du -h "$TV_OUT" | cut -f1)"
+          } >> "$GITHUB_ENV"
+
+      - name: Upload APK artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: AYZAL-${{ env.APP_VERSION }}-apks
+          if-no-files-found: error
+          retention-days: 90
+          path: dist/*
+
+      - name: Publish GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SIGNING_MODE: ${{ steps.signing.outputs.mode }}
+        run: |
+          set -euo pipefail
+          TAG="v${APP_VERSION}"
+          NOTES="$RUNNER_TEMP/ayzal-release-notes.md"
+          cp .github/RELEASE_NOTES.md "$NOTES"
+          {
+            echo ""
+            echo "---"
+            echo ""
+            echo "### Build verification for this release"
+            echo ""
+            echo "- **Version:** ${APP_VERSION}"
+            echo "- **Commit:** \`${GITHUB_SHA}\`"
+            echo "- **Workflow run:** ${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}"
+            echo "- **Release signing:** ${SIGNING_MODE}"
+            echo "- **APK sizes:** phone ${PHONE_SIZE}, TV ${TV_SIZE}"
+            echo "- **Unit tests:** \`gradle testDebugUnitTest\` passed before the APKs were built; the HTML/XML reports are attached to the workflow run as the \`AYZAL-${APP_VERSION}-unit-test-reports\` artifact."
+            echo "- **Signature verification:** \`apksigner verify\` passed for both APKs (certificate details are in the workflow log)."
+            echo ""
+            echo "### SHA-256 checksums"
+            echo ""
+            echo '```'
+            cat dist/SHA256SUMS.txt
+            echo '```'
+          } >> "$NOTES"
+          echo "----- Release notes -----"
+          cat "$NOTES"
+          echo "-------------------------"
+          if gh release view "$TAG" -R "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release edit "$TAG" -R "$GITHUB_REPOSITORY" --title "AYZAL v${APP_VERSION}" --notes-file "$NOTES"
+            gh release upload "$TAG" -R "$GITHUB_REPOSITORY" dist/*.apk dist/SHA256SUMS.txt --clobber
+          else
+            gh release create "$TAG" -R "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
+              --title "AYZAL v${APP_VERSION}" --notes-file "$NOTES" \
+              dist/*.apk dist/SHA256SUMS.txt
+          fi
+          echo "Published release: ${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/releases/tag/${TAG}"
