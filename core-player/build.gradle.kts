@@ -1,14 +1,11 @@
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.android")
-    id("com.google.devtools.kotlin")
 }
 
 android {
     namespace = "com.ayzal.player"
     compileSdk = 34
-    minSdk = 24
-    targetSdk = 34
 
     defaultConfig {
         applicationId = "com.ayzal.player"
@@ -51,7 +48,6 @@ dependencies {
     implementation("androidx.media3:media3-session:1.3.0")
     implementation("androidx.media3:media3-player:1.3.0")
     implementation("androidx.media3:media3-utils:1.3.0")
-    implementation("androidx.media3:media3-test-utils:1.3.0")
     implementation("com.squareup.moshi:moshi:1.14.0")
     implementation("com.squareup.moshi:moshi-kotlin:1.14.0")
     implementation("com.squareup.okhttp3:okhttp:4.12.0")

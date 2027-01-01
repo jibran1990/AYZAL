@@ -1,6 +1,18 @@
 pluginManagement {
-    repositories GradlePluginPortal
-    repositories MavenCentral
+    repositories {
+        gradlePluginPortal()
+        mavenCentral()
+        google()
+    }
+}
+
+dependencyResolutionManagement {
+    repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
+    repositories {
+        gradlePluginPortal()
+        mavenCentral()
+        google()
+    }
 }
 
 rootProject.name = "ayzal"
@@ -15,3 +27,9 @@ include(":provider-nuvio")
 include(":provider-stremio")
 include(":provider-cloudstream")
 include(":provider-manager")
+include(":feature-home")
+include(":feature-search")
+include(":feature-details")
+include(":feature-library")
+include(":feature-settings")
+include(":feature-profiles")
