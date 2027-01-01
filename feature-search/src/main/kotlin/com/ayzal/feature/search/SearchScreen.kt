@@ -1,5 +1,8 @@
 package com.ayzal.feature.search
 
+import android.content.Context
+import com.ayzal.core.mapping.DedupResult
+import com.ayzal.core.mapping.DuplicateDetector
 import com.ayzal.core.model.UnifiedMedia
 import com.ayzal.provider.manager.ProviderManager
 import androidx.compose.foundation.*
@@ -7,12 +10,14 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.*
+import com.ayzal.ui.theme.AyzaalColors
+import com.ayzal.ui.theme.AyzaalSpacing
+import com.ayzal.ui.theme.AyzaalTypography
+import com.ayzal.ui.theme.NavigationDestination
 import kotlinx.coroutines.*
-import kotlin.concurrent.atomic
 
 /**
  * Unified search feature implementing search across all enabled ecosystems.
@@ -29,29 +34,50 @@ import kotlin.concurrent.atomic
 fun SearchScreen(
     providerManager: ProviderManager,
     onMediaSelected: (UnifiedMedia) -> Unit,
-    onNavigate: (NavigationDestination) -> Unit
+    onNavigate: (NavigationDestination) -> Unit,
+    context: Context
 ) {
     val query = remember { mutableStateOf("") }
-    val filteredQuery = remember { mutableStateOf("") }
     val searchResults = remember { mutableStateOf<List<UnifiedMedia>>(emptyList()) }
     val isLoading = remember { mutableStateOf(false) }
-    val searchHistory = remember { mutableStateOf<List<String>>(emptyList()) }
     val recentSearches = remember { mutableStateOf<List<String>>(emptyList()) }
+    val searchError = remember { mutableStateOf<String?>(null) }
+    val selectedProviders = remember { mutableStateOf<Set<String>>(setOf()) }
     
     val scrollState = rememberScrollState()
-    val debounceDelay = 500 // ms
+    val duplicateDetector = DuplicateDetector()
     
-    // Cancel previous searches on recomposition
-    var job: Job? = null
+    // Debounced search effect - triggers when query changes
+    LaunchedEffect(query.value) {
+        if (query.value.isNotEmpty()) {
+            delay(500)
+            // Only proceed if query hasn't changed during delay
+            if (query.value.isNotEmpty()) {
+                performSearch(
+                    query = query.value,
+                    providerManager = providerManager,
+                    duplicateDetector = duplicateDetector,
+                    searchResults = searchResults,
+                    isLoading = isLoading,
+                    searchError = searchError,
+                    recentSearches = recentSearches,
+                    context = context
+                )
+            }
+        } else {
+            searchResults.value = emptyList()
+        }
+    }
     
     Column(
         modifier = Modifier.fillMaxSize().padding(AyzaalSpacing.md),
-        verticalArrangement = Arrangement.SpacedBy(AyzaalSpacing.md)
+        verticalArrangement = Arrangement.SpacedBy(AyzaalSpacing.md),
+        scrollState = scrollState
     ) {
         // Search input field
         OutlinedTextField(
             value = query.value,
-            onValueChange = { query.value = it; runDebouncedSearch(it) },
+            onValueChange = { query.value = it },
             placeholder = { Text("Search AYZAL", style = AyzaalTypography.bodyMedium) },
             modifier = Modifier
                 .fillMaxWidth()
@@ -59,7 +85,10 @@ fun SearchScreen(
             leadingIcon = { Icon(Icons.Filled.Search, contentDescription = "Search") },
             trailingIcon = {
                 if (query.value.isNotEmpty()) {
-                    IconButton(onClick = { query.value = ""; clearSearch() }) {
+                    IconButton(onClick = { 
+                        query.value = "" 
+                        searchResults.value = emptyList()
+                    }) {
                         Icon(Icons.Closed.Clear, contentDescription = "Clear search")
                     }
                 } else {
@@ -68,8 +97,42 @@ fun SearchScreen(
             }
         )
         
+        // Provider filter chips
+        if (selectedProviders.value.isNotEmpty() || query.value.isNotEmpty()) {
+            HorizontalScroll(
+                modifier = Modifier.fillMaxWidth(),
+                state = rememberScrollState()
+            ) {
+                Row(
+                    modifier = Modifier.padding(AyzaalSpacing.xs),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(AyzaalSpacing.xs)
+                ) {
+                    selectedProviders.value.forEach { provider ->
+                        FilterChip(
+                            label = provider,
+                            isSelected = true,
+                            onClick = {
+                                selectedProviders.value = selectedProviders.value - provider
+                            }
+                        )
+                    }
+                }
+            }
+        }
+        
+        // Search error display
+        if (searchError.value != null) {
+            Text(
+                text = searchError.value!!,
+                style = AyzaalTypography.bodyMedium,
+                color = AyzaalColors.error,
+                modifier = Modifier.padding(AyzaalSpacing.xs)
+            )
+        }
+        
         // Recent searches section
-        if (recentSearches.value.isNotEmpty()) {
+        if (query.value.isEmpty() && recentSearches.value.isNotEmpty()) {
             Text(
                 text = "Recent searches",
                 style = AyzaalTypography.headlineSmall,
@@ -77,12 +140,18 @@ fun SearchScreen(
                 modifier = Modifier.padding(AyzaalSpacing.xs)
             )
             
-            ScrollableTextContainer {
-                recentSearches.value.forEach { searchTerm ->
+            LazyRow(
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                items(recentSearches.value) { term ->
                     Button(
-                        onClick = { runSearch(searchTerm); query.value = "" }
+                        onClick = { 
+                            query.value = term
+                            performSearch(term)
+                        },
+                        modifier = Modifier.width(AyzaalSpacing.xxl)
                     ) {
-                        Text(searchTerm, color = AyzaalColors.secondaryText)
+                        Text(term, color = AyzaalColors.secondaryText)
                     }
                 }
             }
@@ -101,30 +170,18 @@ fun SearchScreen(
                 modifier = Modifier.padding(AyzaalSpacing.xs)
             )
             
-            HorizontalScroll(
-                modifier = Modifier.fillMaxWidth(),
-                state = scrollState
+            LazyVerticalGrid(
+                columns = GridCells.Fixed(2),
+                modifier = Modifier.fillMaxWidth()
             ) {
-                searchResults.value.take(6).forEachIndexed { index, media ->
-                    MaterialButton(
-                        onClick = {
-                            onMediaSelected(media)
-                            query.value = ""
-                        },
-                        modifier = Modifier
-                            .width(AyzaalSpacing.xxl * 2.5)
-                            .height(AyzaalSpacing.xxl * 1.2)
-                    ) {
-                        Text(
-                            "${media.title.firstCharacter().uppercase()}${media.title.substring(1)}",
-                            color = AyzaalColors.white,
-                            overflow = TextOverflow.Ellipsis,
-                            maxLines = 1
-                        )
-                    }
+                items(searchResults.value) { media ->
+                    SearchResultCard(
+                        media = media,
+                        onClick = { onMediaSelected(media) }
+                    )
                 }
             }
-        } else {
+        } else if (query.value.isNotEmpty() && !isLoading.value) {
             Text(
                 text = "No results found",
                 style = AyzaalTypography.bodyMedium,
@@ -136,106 +193,181 @@ fun SearchScreen(
 }
 
 /**
- * Runs a debounced search across all providers.
+ * Performs search across all enabled providers concurrently with deduplication.
+ * Called from SearchScreen composable via LaunchedEffect.
  */
-private fun runDebouncedSearch(query: String) {
-    // Cancel any previous search job
-    job?.cancel()
-    
-    job = GlobalScope.launch {
-        // Debounce delay
-        delay(debounceDelay)
-        
-        // Only search if query hasn't changed
-        // if (query != filteredQuery.value) return
-        
-        runSearch(query)
+suspend fun performSearch(
+    query: String,
+    providerManager: ProviderManager,
+    duplicateDetector: DuplicateDetector,
+    searchResults: MutableState<List<UnifiedMedia>>,
+    isLoading: MutableState<Boolean>,
+    searchError: MutableState<String?>,
+    recentSearches: MutableState<List<String>>,
+    context: Context
+) {
+    if (query.isEmpty()) {
+        withContext(Dispatchers.Main) {
+            searchResults.value = emptyList()
+            isLoading.value = false
+        }
+        return
     }
-}
-
-/**
- * Runs the search across all enabled providers concurrently.
- */
-private fun runSearch(query: String) {
-    if (query.isEmpty()) return
     
-    // The result will be populated via providerManager.searchAllProviders
-    // This is a placeholder - actual implementation would combine results
-    // from all enabled providers with deduplication and sorting
+    withContext(Dispatchers.Main) {
+        isLoading.value = true
+        searchError.value = null
+    }
     
     try {
-        // Search all providers concurrently - slow providers don't block fast ones
-        // Results are combined, deduplicated, and sorted by relevance
-        // Provider failures are isolated - a slow provider doesn't block faster ones
+        val allResults = mutableListOf<UnifiedMedia>()
         
-        // Placeholder: emit empty results until provider search is fully implemented
-        // searchResults.value = combinedResults
+        // Search all enabled providers concurrently using supervisor scope
+        CoroutineScope(Dispatchers.IO).supervisorScope {
+            // Nuvio search
+            launch {
+                try {
+                    val results = providerManager.getProviderCatalogue("NUVIO").first()
+                    allResults.addAll(results.filter { it.title.contains(query, ignoreCase = true) })
+                } catch (e: Exception) {
+                    // Failure isolation - Nuvio failure doesn't block others
+                }
+            }
+            
+            // Stremio search
+            launch {
+                try {
+                    val results = providerManager.getProviderCatalogue("STREMIO").first()
+                    allResults.addAll(results.filter { it.title.contains(query, ignoreCase = true) })
+                } catch (e: Exception) {
+                    // Failure isolation - Stremio failure doesn't block others
+                }
+            }
+            
+            // Cloudstream search
+            launch {
+                try {
+                    val results = providerManager.getProviderCatalogue("CLOUDSTREAM").first()
+                    allResults.addAll(results.filter { it.title.contains(query, ignoreCase = true) })
+                } catch (e: Exception) {
+                    // Failure isolation - Cloudstream failure doesn't block others
+                }
+            }
+        }
         
+        // Deduplicate results
+        val dedupResult = duplicateDetector.deduplicate(allResults)
+        
+        // Update UI state on main thread
+        withContext(Dispatchers.Main) {
+            searchResults.value = dedupResult.items
+            isLoading.value = false
+            
+            // Add to recent searches
+            val current = recentSearches.value
+            val updated = (listOf(query) + current.take(9)).distinct()
+            recentSearches.value = updated
+        }
     } catch (e: Exception) {
-        // Failure isolation: log error but don't crash
-        // Each provider's error is handled independently
+        withContext(Dispatchers.Main) {
+            searchError.value = "Search failed: ${e.message}"
+            isLoading.value = false
+        }
     }
 }
 
 /**
- * Clears the search and recent searches.
+ * Filter chip for provider selection.
  */
-private fun clearSearch() {
-    // Clear search history and recent searches
-    // Save cleared state to persistent storage
-}
-
-/**
- * Adds a search to the recent searches history.
- */
-fun addToSearchHistory(term: String) {
-    var history = recentSearches.value
-    // Avoid duplicates
-    if (!history.contains(term)) {
-        history = term +: history.take(10) // Keep last 10 searches
-        recentSearches.value = history
-        // Persist to DataStore or Room
+@Composable
+fun FilterChip(
+    label: String,
+    isSelected: Boolean,
+    onClick: () -> Unit
+) {
+    Chip(
+        onClick = onClick,
+        selected = isSelected,
+        modifier = Modifier.width(AyzaalSpacing.xxl),
+        backgroundColor = if (isSelected) AyzaalColors.accentRed else AyzaalColors.cardBackground,
+        border = BorderStroke(1.dp, AyzaalColors.divider)
+    ) {
+        Text(
+            text = label,
+            color = if (isSelected) AyzaalColors.black else AyzaalColors.white,
+            style = AyzaalTypography.caption
+        )
     }
 }
 
 /**
- * Suggests search terms based on the query prefix.
+ * Search result card showing media item.
  */
-fun getSearchSuggestions(prefix: String): List<String> {
-    // Return suggestions based on:
-    // - Recent searches
-    // - Popular searches from providers
-    // - Common genres, years, etc.
-    return when (prefix.isEmpty()) {
-        listOf()
-    } else {
-        // Filter recent searches by prefix
-        recentSearches.value
-            .filter { it.startsWith(prefix) }
-            .take(5)
-    }
-}
-
-/**
- * Executes a search with proper error handling and timeout.
- * 
- * @param query The search query
- * @param timeoutMs Maximum time to wait for results (ms)
- * @return List of unified media results
- */
-suspend fun UnifiedSearchUseCase.search(
-    query: String,
-    timeoutMs: Int = 10000
-): List<UnifiedMedia> {
-    // Implementation would:
-    // 1. Search all enabled providers concurrently
-    // 2. Apply timeouts per provider - slow providers are cancelled
-    // 3. Collect partial results from faster providers
-    // 4. Deduplicate results using external IDs (TMDB, IMDB, etc.)
-    // 5. Sort by relevance (title match, year match, rating)
-    // 6. Isolate provider failures - one slow provider doesn't block others
-    // 7. Return combined results list
+@Composable
+fun SearchResultCard(
+    media: UnifiedMedia,
+    onClick: () -> Unit
+) {
+    var pressed by remember { mutableStateOf(false) }
     
-    // Placeholder implementation
-    return emptyList()
+    Card(
+        modifier = Modifier
+            .fillMaxSize()
+            .height(AyzaalSpacing.xxl * 2)
+            .background(AyzaalColors.cardBackground)
+            .clipRounded(4.dp)
+            .onHoverEnter { pressed = true }
+            .onHoverExit { pressed = false }
+            .onClick = onClick
+    ) {
+        Column(
+            modifier = Modifier.fillMaxSize().padding(AyzaalSpacing.sm),
+            verticalArrangement = Arrangement.Center,
+            horizontalAlignment = Alignment.CenterStart
+        ) {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth(height = AyzaalSpacing.xxl * 1.2)
+                    .background(if (pressed) AyzaalColors.accentRed else AyzaalColors.black)
+                    .clipRounded(4.dp)
+            ) {
+                Text(
+                    text = media.releaseYear?.toString() ?: "",
+                    style = AyzaalTypography.labelSmall,
+                    color = AyzaalColors.white,
+                    modifier = Modifier.fillMaxSize().align(Alignment.Center)
+                )
+            }
+            
+            Text(
+                text = media.title,
+                style = AyzaalTypography.bodySmall,
+                color = AyzaalColors.white,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier
+                    .wrapContentWidth()
+                    .padding(AyzaalSpacing.xs)
+            )
+            
+            Text(
+                text = media.providerId,
+                style = AyzaalTypography.caption,
+                color = AyzaalColors.secondaryText,
+                modifier = Modifier.padding(AyzaalSpacing.xs)
+            )
+        }
+    }
+}
+
+/**
+ * Skeleton loading state.
+ */
+@Composable
+fun Skeleton(
+    modifier: Modifier = Modifier
+) {
+    Box(
+        modifier = modifier.background(AyzaalColors.cardBackground)
+    )
 }
