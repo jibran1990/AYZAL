@@ -5,7 +5,7 @@ plugins {
 
 android {
     namespace = "app.ayzal.metadata"
-    compileSdk = 35
+    compileSdk = 37
 
     defaultConfig {
         minSdk = 24

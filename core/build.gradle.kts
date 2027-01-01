@@ -6,7 +6,7 @@ plugins {
 
 android {
     namespace = "app.ayzal.core"
-    compileSdk = 35
+    compileSdk = 37
 
     defaultConfig {
         minSdk = 24
