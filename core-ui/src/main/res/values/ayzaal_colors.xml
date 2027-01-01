@@ -1,0 +1,121 @@
+package com.ayzal.ui.theme
+
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.color.Color
+import androidx.compose.ui.unit.dp
+
+/**
+ * AYZAL cinematic color palette, inspired by Netflix's design language
+ * but with original AYZAL branding.
+ */
+object AyzaalColors {
+    /** Main background - deep black */
+    val black: Color = Color(0xFF000000)
+    
+    /** Secondary background - slightly lighter black */
+    val secondaryBlack: Color = Color(0xFF141414)
+    
+    /** Card background - even lighter black */
+    val cardBackground: Color = Color(0xFF181818)
+    
+    /** Accent red - primary brand color */
+    val accentRed: Color = Color(0xFFE50914)
+    
+    /** Accent red dark shade */
+    val accentRedDark: Color = Color(0xFFB30000)
+    
+    /** Primary text - white */
+    val white: Color = Color(0xFFFFFFFF)
+    
+    /** Secondary text - light gray */
+    val secondaryText: Color = Color(0xFFB3B3B3)
+    
+    /** Muted text - medium gray */
+    val mutedText: Color = Color(0xFF808080)
+    
+    /** Divider color */
+    val divider: Color = Color(0xFF333333)
+}
+
+/**
+ * AYZAL typography system, using clean sans-serif.
+ * Inter or Roboto as specified in the design system.
+ */
+object AyzaalTypography {
+    /** Display header for hero banners */
+    val displayLarge: androidx.typography.Typeface.ktx.TypefaceResolver
+        get() = MaterialTheme.typography.displayLarge
+    
+    /** Headline for section titles */
+    val headlineMedium: androidx.typography.Typeface.ktx.TypefaceResolver
+        get() = MaterialTheme.typography.headlineMedium
+    
+    /** Body text for descriptions */
+    val bodyMedium: androidx.typography.Typeface.ktx.TypefaceResolver
+        get() = MaterialTheme.typography.bodyMedium
+    
+    /** Caption for metadata */
+    val labelSmall: androidx.typography.Typeface.ktx.TypefaceResolver
+        get() = MaterialTheme.typography.labelSmall
+}
+
+/**
+ * Spacing constants for consistent AYZAL layout.
+ */
+object AyzaalSpacing {
+    val none: dp = dp(0)
+    val xs: dp = dp(4)
+    val sm: dp = dp(8)
+    val md: dp = dp(12)
+    val lg: dp = dp(16)
+    val xl: dp = dp(24)
+    val xxl: dp = dp(32)
+    xxxl: dp = dp(48)
+}
+
+/**
+ * Navigation destinations for the AYZAL application.
+ */
+enum class NavigationDestination {
+    HOME,
+    MOVIES,
+    TV_SHOWS,
+    SEARCH,
+    MY_LIST,
+    CONTINUE_WATCHING,
+    PROFILES,
+    SETTINGS
+    
+    /** Returns the string resource ID for the destination */
+    val label: Int
+        get() = when (this) {
+            NavigationDestination.HOME -> R.string.navigation_home
+            NavigationDestination.MOVIES -> R.string.navigation_movies
+            NavigationDestination.TV_SHOWS -> R.string.navigation_tv_shows
+            NavigationDestination.SEARCH -> R.string.navigation_search
+            NavigationDestination.MY_LIST -> R.string.navigation_my_list
+            NavigationDestination.CONTINUE_WATCHING -> R.string.navigation_continue_watching
+            NavigationDestination.PROFILES -> R.string.navigation_profiles
+            NavigationDestination.SETTINGS -> R.string.navigation_settings
+        }
+}
+
+/** Bottom navigation bar items for phone UI */
+val PhoneNavBarItems = listOf(
+    NavigationDestination.HOME,
+    NavigationDestination.MOVIES,
+    NavigationDestination.TV_SHOWS,
+    NavigationDestination.SEARCH,
+    NavigationDestination.MY_LIST
+)
+
+/** Bottom navigation bar items for TV UI */
+val TvNavBarItems = listOf(
+    NavigationDestination.HOME,
+    NavigationDestination.MOVIES,
+    NavigationDestination.TV_SHOWS,
+    NavigationDestination.SEARCH,
+    NavigationDestination.CONTINUE_WATCHING,
+    NavigationDestination.PROFILES
+)

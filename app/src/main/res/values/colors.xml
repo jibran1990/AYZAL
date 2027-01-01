@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">AYZAL</string>
+    <string name="action_settings">Settings</string>
+    <string name="title_activity_main">AYZAL</string>
+
+    <!-- Netflix-inspired AYZAL theme colors -->
+    <item name="colorPrimary">@color/black</item>
+    <item name="colorPrimaryVariant">@color/black</item>
+    <item name="colorOnPrimary">@color/white</item>
+    <item name="colorSecondary">@color/accent_red</item>
+    <item name="colorSecondaryVariant">@color/accent_red_dark</item>
+    <item name="colorOnSecondary">@color/black</item>
+    <item name="android:colorBackground">@color/black</item>
+    <item name="android:windowBackground">@color/black</item>
+</resources>
