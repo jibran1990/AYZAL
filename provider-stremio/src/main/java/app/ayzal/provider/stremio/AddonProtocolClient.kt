@@ -54,13 +54,13 @@ class AddonProtocolClient(
     suspend fun meta(manifest: AddonManifest, type: String, id: String): AddonMeta? {
         val url = AddonUrls.metaUrl(manifest.manifestUrl, type, id)
         val body = getJson(manifest, url, timeouts.metaMs)
-        return parseMeta(body)
+        return parseMeta(body, manifest)
     }
 
     suspend fun streams(manifest: AddonManifest, type: String, id: String): List<AddonStream> {
         val url = AddonUrls.streamUrl(manifest.manifestUrl, type, id)
         val body = getJson(manifest, url, timeouts.streamMs)
-        return parseStreams(body)
+        return parseStreams(body, manifest)
     }
 
     suspend fun subtitles(
@@ -73,7 +73,7 @@ class AddonProtocolClient(
     ): List<AddonSubtitle> {
         val url = AddonUrls.subtitlesUrl(manifest.manifestUrl, type, id, videoHash, videoSize, filename)
         val body = getJson(manifest, url, timeouts.subtitlesMs)
-        return parseSubtitles(body)
+        return parseSubtitles(body, manifest)
     }
 
     private suspend fun getJson(manifest: AddonManifest, url: String, timeoutMs: Long): JsonObject {
