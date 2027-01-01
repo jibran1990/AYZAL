@@ -11,7 +11,6 @@ import app.ayzal.provider.api.StreamResult
 import com.lagradost.cloudstream3.AnimeLoadResponse
 import com.lagradost.cloudstream3.DubStatus
 import com.lagradost.cloudstream3.Episode
-import com.lagradost.cloudstream3.utils.ExtractorLink
 import com.lagradost.cloudstream3.LiveStreamLoadResponse
 import com.lagradost.cloudstream3.MainAPI
 import com.lagradost.cloudstream3.MainPageRequest
@@ -321,7 +320,7 @@ class CloudstreamEngine(
     }
 
     private suspend fun fetchLinks(api: MainAPI, dataUrl: String, budgetMs: Long): StreamResult {
-        val links = CopyOnWriteArrayList<ExtractorLink>()
+        val links = CopyOnWriteArrayList<CloudLink>()
         val subs = CopyOnWriteArrayList<SubtitleFile>()
         withTimeoutOrNull(budgetMs) {
             try {
@@ -336,7 +335,17 @@ class CloudstreamEngine(
                     },
                     callback = { link ->
                         try {
-                            links.add(link)
+                            // Map the library's ExtractorLink to the local CloudLink data class
+                            val cloudLink = CloudLink(
+                                url = link.url,
+                                type = link.type.name.lowercase(),
+                                name = link.name,
+                                quality = link.quality,
+                                referer = link.referer,
+                                headers = link.headers,
+                                source = link.source
+                            )
+                            links.add(cloudLink)
                         } catch (_: Throwable) {
                         }
                     },

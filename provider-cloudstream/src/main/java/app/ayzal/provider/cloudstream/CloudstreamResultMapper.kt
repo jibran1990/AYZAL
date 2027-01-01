@@ -11,18 +11,31 @@ import app.ayzal.core.util.StreamUtils
 import com.lagradost.cloudstream3.AnimeLoadResponse
 import com.lagradost.cloudstream3.DubStatus
 import com.lagradost.cloudstream3.Episode
-import com.lagradost.cloudstream3.utils.ExtractorLink
-import com.lagradost.cloudstream3.utils.ExtractorLinkType
-import com.lagradost.cloudstream3.LiveStreamLoadResponse
 import com.lagradost.cloudstream3.LoadResponse
+import com.lagradost.cloudstream3.LiveStreamLoadResponse
 import com.lagradost.cloudstream3.MovieLoadResponse
-import com.lagradost.cloudstream3.utils.Qualities
 import com.lagradost.cloudstream3.SearchResponse
 import com.lagradost.cloudstream3.SubtitleFile
 import com.lagradost.cloudstream3.TvSeriesLoadResponse
 import com.lagradost.cloudstream3.TvType
 import java.net.URLDecoder
 import java.net.URLEncoder
+
+/**
+ * Local representation of ExtractorLink.
+ * Defined here because the CloudStream library v4.9.1 was compiled with Kotlin 2.4.0
+ * metadata, which is incompatible with the project's Kotlin 2.4.21 and prevents
+ * direct type references from compiling.
+ */
+data class CloudLink(
+    val url: String,
+    val type: String,
+    val name: String,
+    val quality: Int,
+    val referer: String,
+    val headers: Map<String, String>,
+    val source: String
+)
 
 /** Maps CloudStream runtime objects into AYZAL's unified models. */
 class CloudstreamResultMapper {
@@ -84,7 +97,7 @@ class CloudstreamResultMapper {
 
     fun streamsFromLinks(
         apiName: String,
-        links: List<ExtractorLink>,
+        links: List<CloudLink>,
         subtitles: List<SubtitleFile>,
     ): List<UnifiedStream> {
         val providerId = providerIdOf(apiName)
@@ -107,8 +120,8 @@ class CloudstreamResultMapper {
             }
             val type = when {
                 fixedUrl.startsWith("magnet:") -> StreamType.MAGNET
-                link.type == ExtractorLinkType.M3U8 -> StreamType.HLS
-                link.type == ExtractorLinkType.DASH -> StreamType.DASH
+                link.type == "m3u8" -> StreamType.HLS
+                link.type == "dash" -> StreamType.DASH
                 else -> StreamUtils.detectStreamType(fixedUrl)
             }
             val quality = StreamUtils.qualityLabel(link.quality).takeIf { it.isNotBlank() }
@@ -178,12 +191,12 @@ class CloudstreamResultMapper {
         }
 
         fun qualityRank(quality: Int): Int = when {
-            quality >= Qualities.P2160.value -> 2160
-            quality >= Qualities.P1440.value -> 1440
-            quality >= Qualities.P1080.value -> 1080
-            quality >= Qualities.P720.value -> 720
-            quality >= Qualities.P480.value -> 480
-            quality >= Qualities.P360.value -> 360
+            quality >= 2160 -> 2160
+            quality >= 1440 -> 1440
+            quality >= 1080 -> 1080
+            quality >= 720 -> 720
+            quality >= 480 -> 480
+            quality >= 360 -> 360
             else -> 0
         }
     }
