@@ -81,7 +81,7 @@ class DetailsEngine(
         }
         val isSeries = input.mediaType == MediaType.SERIES
         val details = runCatching {
-            tmdb.lookup(input.copy(providerId = "tmdb", id = input.id), input.mediaType)
+            tmdb.enricher().lookup(input.copy(providerId = "tmdb", id = input.id), input.mediaType)
         }.getOrNull()
         if (details == null) {
             errors.add("TMDB could not load details")
