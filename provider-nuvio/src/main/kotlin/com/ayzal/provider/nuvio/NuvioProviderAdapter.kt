@@ -613,3 +613,213 @@ class NuvioProviderAdapter(
         return if (url.endsWith("/")) url else "$url/"
     }
 }
+
+/**
+ * Nuvio result mapper - maps Nuvio add-on protocol responses into AYZAL unified models.
+ * Clean-room implementation; does not copy protected code from NuvioMobile.
+ */
+class NuvioResultMapper : com.ayzal.core.mapping.ProviderResultMapper {
+
+    override val ecosystem: String = "NUVIO"
+
+    override fun mapCatalogue(raw: Any, providerId: String): com.ayzal.core.mapping.MappingResult<com.ayzal.core.model.UnifiedMedia> {
+        val items = mutableListOf<com.ayzal.core.model.UnifiedMedia>()
+        val errors = mutableListOf<com.ayzal.core.mapping.MappingError>()
+
+        try {
+            val catalogueItems = if (raw is List<NuvioCatalogueItem>) raw else emptyList()
+
+            catalogueItems.forEachIndexed { index, item ->
+                try {
+                    items.add(com.ayzal.core.model.UnifiedMedia(
+                        id = item.id,
+                        title = item.title,
+                        poster = item.images?.poster,
+                        background = item.images?.background,
+                        description = item.overview,
+                        releaseYear = item.year,
+                        genres = item.genres ?: emptyList(),
+                        rating = item.rating,
+                        mediaType = when (item.type) {
+                            "movie" -> com.ayzal.core.model.UnifiedMedia.MediaType.MOVIE
+                            else -> com.ayzal.core.model.UnifiedMedia.MediaType.TV_SHOW
+                        },
+                        providerId = providerId,
+                        externalIds = com.ayzal.core.model.UnifiedMedia.ExternalIds(
+                            imdb = item.extraIds?.imdb,
+                            tvdb = item.extraIds?.tvdb,
+                            trakt = item.extraIds?.trakt
+                        )
+                    ))
+                } catch (e: Exception) {
+                    errors.add(com.ayzal.core.mapping.MappingError(item.id, "Failed to map catalogue item $index", e))
+                }
+            }
+        } catch (e: Exception) {
+            errors.add(com.ayzal.core.mapping.MappingError("unknown", "Failed to parse Nuvio catalogue response", e))
+        }
+
+        return com.ayzal.core.mapping.MappingResult(
+            mapped = items,
+            errors = errors,
+            providerId = providerId,
+            ecosystem = ecosystem
+        )
+    }
+
+    override fun mapMetadata(raw: Any, providerId: String): com.ayzal.core.mapping.MappingResult<com.ayzal.core.model.UnifiedMedia> {
+        return try {
+            val meta = if (raw is NuvioMetaResource) raw else null
+            if (meta == null) {
+                com.ayzal.core.mapping.MappingResult(
+                    mapped = emptyList(),
+                    errors = listOf(com.ayzal.core.mapping.MappingError("unknown", "Invalid Nuvio metadata format", null)),
+                    providerId = providerId,
+                    ecosystem = ecosystem
+                )
+            } else {
+                com.ayzal.core.mapping.MappingResult(
+                    mapped = listOf(com.ayzal.core.model.UnifiedMedia(
+                        id = meta.id,
+                        title = meta.title,
+                        poster = meta.images?.poster,
+                        background = meta.images?.background,
+                        description = meta.overview,
+                        releaseYear = meta.year,
+                        genres = meta.genres ?: emptyList(),
+                        rating = meta.rating,
+                        mediaType = com.ayzal.core.model.UnifiedMedia.MediaType.MOVIE,
+                        providerId = providerId,
+                        externalIds = com.ayzal.core.model.UnifiedMedia.ExternalIds(
+                            imdb = meta.extraIds?.imdb,
+                            tvdb = meta.extraIds?.tvdb,
+                            trakt = meta.extraIds?.trakt
+                        )
+                    )),
+                    providerId = providerId,
+                    ecosystem = ecosystem
+                )
+            }
+        } catch (e: Exception) {
+            com.ayzal.core.mapping.MappingResult(
+                mapped = emptyList(),
+                errors = listOf(com.ayzal.core.mapping.MappingError("unknown", "Failed to map Nuvio metadata", e)),
+                providerId = providerId,
+                ecosystem = ecosystem
+            )
+        }
+    }
+
+    override fun mapStreams(raw: Any, providerId: String): com.ayzal.core.mapping.MappingResult<com.ayzal.core.model.UnifiedStream> {
+        val streams = mutableListOf<com.ayzal.core.model.UnifiedStream>()
+        val errors = mutableListOf<com.ayzal.core.mapping.MappingError>()
+
+        try {
+            val streamResources = if (raw is List<NuvioStreamResource>) raw else emptyList()
+
+            streamResources.forEachIndexed { index, item ->
+                try {
+                    streams.add(com.ayzal.core.model.UnifiedStream(
+                        id = item.id,
+                        providerId = providerId,
+                        sourceName = "Nuvio: ${item.id}",
+                        url = item.mp4 ?: item.video ?: "",
+                        requestHeaders = null,
+                        mimeType = null,
+                        quality = mapQuality(item.quality),
+                        streamType = com.ayzal.core.model.UnifiedStream.StreamType.MP4,
+                        subtitles = null,
+                        audioTracks = null
+                    ))
+                } catch (e: Exception) {
+                    errors.add(com.ayzal.core.mapping.MappingError(item.id, "Failed to map stream $index", e))
+                }
+            }
+        } catch (e: Exception) {
+            errors.add(com.ayzal.core.mapping.MappingError("unknown", "Failed to parse Nuvio streams", e))
+        }
+
+        return com.ayzal.core.mapping.MappingResult(
+            mapped = streams,
+            errors = errors,
+            providerId = providerId,
+            ecosystem = ecosystem
+        )
+    }
+
+    override fun mapSubtitles(raw: Any, providerId: String): com.ayzal.core.mapping.MappingResult<com.ayzal.core.model.UnifiedSubtitle> {
+        val subtitles = mutableListOf<com.ayzal.core.model.UnifiedSubtitle>()
+        val errors = mutableListOf<com.ayzal.core.mapping.MappingError>()
+
+        try {
+            val subtitleResources = if (raw is List<NuvioSubtitleResource>) raw else emptyList()
+
+            subtitleResources.forEachIndexed { index, item ->
+                try {
+                    subtitles.add(com.ayzal.core.model.UnifiedSubtitle(
+                        language = item.language ?: "unknown",
+                        displayName = item.displayName,
+                        url = item.url ?: "",
+                        mimeType = item.mimeType,
+                        format = item.format
+                    ))
+                } catch (e: Exception) {
+                    errors.add(com.ayzal.core.mapping.MappingError(item.id, "Failed to map subtitle $index", e))
+                }
+            }
+        } catch (e: Exception) {
+            errors.add(com.ayzal.core.mapping.MappingError("unknown", "Failed to parse Nuvio subtitles", e))
+        }
+
+        return com.ayzal.core.mapping.MappingResult(
+            mapped = subtitles,
+            errors = errors,
+            providerId = providerId,
+            ecosystem = ecosystem
+        )
+    }
+
+    override fun mapEpisodes(raw: Any, providerId: String): com.ayzal.core.mapping.MappingResult<com.ayzal.core.model.UnifiedEpisode> {
+        val episodes = mutableListOf<com.ayzal.core.model.UnifiedEpisode>()
+        val errors = mutableListOf<com.ayzal.core.mapping.MappingError>()
+
+        try {
+            val meta = if (raw is NuvioMetaResource) raw else null
+            val episodeList = meta?.episodes ?: emptyList()
+
+            episodeList.forEachIndexed { index, item ->
+                try {
+                    episodes.add(com.ayzal.core.model.UnifiedEpisode(
+                        id = item.id,
+                        title = item.name,
+                        season = item.season ?: 0,
+                        episode = item.number ?: 0,
+                        overview = item.overview,
+                        thumbnail = item.thumbnail
+                    ))
+                } catch (e: Exception) {
+                    errors.add(com.ayzal.core.mapping.MappingError(item.id, "Failed to map episode $index", e))
+                }
+            }
+        } catch (e: Exception) {
+            errors.add(com.ayzal.core.mapping.MappingError("unknown", "Failed to parse Nuvio episodes", e))
+        }
+
+        return com.ayzal.core.mapping.MappingResult(
+            mapped = episodes,
+            errors = errors,
+            providerId = providerId,
+            ecosystem = ecosystem
+        )
+    }
+
+    private fun mapQuality(quality: String?): com.ayzal.core.model.UnifiedStream.StreamQuality {
+        return when (quality?.lowercase()) {
+            "hd", "1080p", "full_hd" -> com.ayzal.core.model.UnifiedStream.StreamQuality.FULL_HD
+            "uhd", "4k" -> com.ayzal.core.model.UnifiedStream.StreamQuality.UHD
+            "sd", "480p" -> com.ayzal.core.model.UnifiedStream.StreamQuality.POOR
+            "720p" -> com.ayzal.core.model.UnifiedStream.StreamQuality.GOOD
+            else -> com.ayzal.core.model.UnifiedStream.StreamQuality.GOOD
+        }
+    }
+}

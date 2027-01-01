@@ -363,3 +363,201 @@ class StremioProviderAdapter(
         } else emit(emptyList())
     }
 }
+
+/**
+ * Stremio result mapper - maps Stremio add-on protocol responses into AYZAL unified models.
+ * Clean-room implementation; does not copy protected code from Stremio.
+ */
+class StremioResultMapper : com.ayzal.core.mapping.ProviderResultMapper {
+
+    override val ecosystem: String = "STREMIO"
+
+    override fun mapCatalogue(raw: Any, providerId: String): com.ayzal.core.mapping.MappingResult<com.ayzal.core.model.UnifiedMedia> {
+        val items = mutableListOf<com.ayzal.core.model.UnifiedMedia>()
+        val errors = mutableListOf<com.ayzal.core.mapping.MappingError>()
+
+        try {
+            val catalogueItems = if (raw is List<StremioCatalogueResource>) raw else emptyList()
+
+            catalogueItems.forEachIndexed { index, item ->
+                try {
+                    items.add(com.ayzal.core.model.UnifiedMedia(
+                        id = item.id,
+                        title = item.name,
+                        poster = item.images?.poster,
+                        background = item.images?.background,
+                        description = null,
+                        releaseYear = item.year,
+                        genres = emptyList(),
+                        rating = item.rating,
+                        mediaType = when (item.type) {
+                            "movie" -> com.ayzal.core.model.UnifiedMedia.MediaType.MOVIE
+                            else -> com.ayzal.core.model.UnifiedMedia.MediaType.TV_SHOW
+                        },
+                        providerId = providerId,
+                        externalIds = com.ayzal.core.model.UnifiedMedia.ExternalIds()
+                    ))
+                } catch (e: Exception) {
+                    errors.add(com.ayzal.core.mapping.MappingError(item.id, "Failed to map catalogue item $index", e))
+                }
+            }
+        } catch (e: Exception) {
+            errors.add(com.ayzal.core.mapping.MappingError("unknown", "Failed to parse Stremio catalogue", e))
+        }
+
+        return com.ayzal.core.mapping.MappingResult(
+            mapped = items,
+            errors = errors,
+            providerId = providerId,
+            ecosystem = ecosystem
+        )
+    }
+
+    override fun mapMetadata(raw: Any, providerId: String): com.ayzal.core.mapping.MappingResult<com.ayzal.core.model.UnifiedMedia> {
+        return try {
+            val metaResponse = if (raw is StremioMetaResponse) raw else null
+            val meta = metaResponse?.meta
+            if (meta == null) {
+                com.ayzal.core.mapping.MappingResult(
+                    mapped = emptyList(),
+                    errors = listOf(com.ayzal.core.mapping.MappingError("unknown", "Invalid Stremio metadata format", null)),
+                    providerId = providerId,
+                    ecosystem = ecosystem
+                )
+            } else {
+                com.ayzal.core.mapping.MappingResult(
+                    mapped = listOf(com.ayzal.core.model.UnifiedMedia(
+                        id = meta.id,
+                        title = meta.name,
+                        poster = meta.images?.poster,
+                        background = meta.images?.background,
+                        description = meta.overview,
+                        releaseYear = meta.year,
+                        genres = meta.genres ?: emptyList(),
+                        rating = meta.rating,
+                        mediaType = when (meta.type) {
+                            "movie" -> com.ayzal.core.model.UnifiedMedia.MediaType.MOVIE
+                            else -> com.ayzal.core.model.UnifiedMedia.MediaType.TV_SHOW
+                        },
+                        providerId = providerId,
+                        externalIds = com.ayzal.core.model.UnifiedMedia.ExternalIds()
+                    )),
+                    providerId = providerId,
+                    ecosystem = ecosystem
+                )
+            }
+        } catch (e: Exception) {
+            com.ayzal.core.mapping.MappingResult(
+                mapped = emptyList(),
+                errors = listOf(com.ayzal.core.mapping.MappingError("unknown", "Failed to map Stremio metadata", e)),
+                providerId = providerId,
+                ecosystem = ecosystem
+            )
+        }
+    }
+
+    override fun mapStreams(raw: Any, providerId: String): com.ayzal.core.mapping.MappingResult<com.ayzal.core.model.UnifiedStream> {
+        val streams = mutableListOf<com.ayzal.core.model.UnifiedStream>()
+        val errors = mutableListOf<com.ayzal.core.mapping.MappingError>()
+
+        try {
+            val streamResponse = if (raw is StremioStreamResponse) raw else null
+            val streamResources = streamResponse?.streams ?: emptyList()
+
+            streamResources.forEachIndexed { index, item ->
+                try {
+                    streams.add(com.ayzal.core.model.UnifiedStream(
+                        id = item.id,
+                        providerId = providerId,
+                        sourceName = item.title ?: "Stremio Source",
+                        url = item.video ?: item.audio ?: "",
+                        requestHeaders = null,
+                        mimeType = null,
+                        quality = com.ayzal.core.model.UnifiedStream.StreamQuality.GOOD,
+                        streamType = com.ayzal.core.model.UnifiedStream.StreamType.MP4,
+                        subtitles = null,
+                        audioTracks = null
+                    ))
+                } catch (e: Exception) {
+                    errors.add(com.ayzal.core.mapping.MappingError(item.id, "Failed to map stream $index", e))
+                }
+            }
+        } catch (e: Exception) {
+            errors.add(com.ayzal.core.mapping.MappingError("unknown", "Failed to parse Stremio streams", e))
+        }
+
+        return com.ayzal.core.mapping.MappingResult(
+            mapped = streams,
+            errors = errors,
+            providerId = providerId,
+            ecosystem = ecosystem
+        )
+    }
+
+    override fun mapSubtitles(raw: Any, providerId: String): com.ayzal.core.mapping.MappingResult<com.ayzal.core.model.UnifiedSubtitle> {
+        val subtitles = mutableListOf<com.ayzal.core.model.UnifiedSubtitle>()
+        val errors = mutableListOf<com.ayzal.core.mapping.MappingError>()
+
+        try {
+            val subResponse = if (raw is StremioSubtitleResponse) raw else null
+            val subtitleResources = subResponse?.subtitles ?: emptyList()
+
+            subtitleResources.forEachIndexed { index, item ->
+                try {
+                    subtitles.add(com.ayzal.core.model.UnifiedSubtitle(
+                        language = item.language ?: "unknown",
+                        displayName = item.displayName,
+                        url = item.url ?: "",
+                        mimeType = item.mimeType,
+                        format = item.format
+                    ))
+                } catch (e: Exception) {
+                    errors.add(com.ayzal.core.mapping.MappingError(item.id, "Failed to map subtitle $index", e))
+                }
+            }
+        } catch (e: Exception) {
+            errors.add(com.ayzal.core.mapping.MappingError("unknown", "Failed to parse Stremio subtitles", e))
+        }
+
+        return com.ayzal.core.mapping.MappingResult(
+            mapped = subtitles,
+            errors = errors,
+            providerId = providerId,
+            ecosystem = ecosystem
+        )
+    }
+
+    override fun mapEpisodes(raw: Any, providerId: String): com.ayzal.core.mapping.MappingResult<com.ayzal.core.model.UnifiedEpisode> {
+        val episodes = mutableListOf<com.ayzal.core.model.UnifiedEpisode>()
+        val errors = mutableListOf<com.ayzal.core.mapping.MappingError>()
+
+        try {
+            val metaResponse = if (raw is StremioMetaResponse) raw else null
+            val episodeList = metaResponse?.meta?.episodes ?: emptyList()
+
+            episodeList.forEachIndexed { index, item ->
+                try {
+                    episodes.add(com.ayzal.core.model.UnifiedEpisode(
+                        id = item.id,
+                        title = item.name,
+                        season = item.season,
+                        episode = item.episode,
+                        overview = null,
+                        thumbnail = item.thumbnail
+                    ))
+                } catch (e: Exception) {
+                    errors.add(com.ayzal.core.mapping.MappingError(item.id, "Failed to map episode $index", e))
+                }
+            }
+        } catch (e: Exception) {
+            errors.add(com.ayzal.core.mapping.MappingError("unknown", "Failed to parse Stremio episodes", e))
+        }
+
+        return com.ayzal.core.mapping.MappingResult(
+            mapped = episodes,
+            errors = errors,
+            providerId = providerId,
+            ecosystem = ecosystem
+        )
+    }
+}

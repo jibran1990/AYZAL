@@ -660,3 +660,241 @@ class CloudstreamProviderAdapter(
         }
     }
 }
+
+/**
+ * Cloudstream result mapper - maps Cloudstream extension responses into AYZAL unified models.
+ * Clean-room implementation; does not copy protected code from Cloudstream.
+ */
+class CloudstreamResultMapper : com.ayzal.core.mapping.ProviderResultMapper {
+
+    override val ecosystem: String = "CLOUDSTREAM"
+
+    override fun mapCatalogue(raw: Any, providerId: String): com.ayzal.core.mapping.MappingResult<com.ayzal.core.model.UnifiedMedia> {
+        val items = mutableListOf<com.ayzal.core.model.UnifiedMedia>()
+        val errors = mutableListOf<com.ayzal.core.mapping.MappingError>()
+
+        try {
+            val catalogueItems = if (raw is List<ExtensionCatalogueItem>) raw else emptyList()
+
+            catalogueItems.forEachIndexed { index, item ->
+                try {
+                    items.add(com.ayzal.core.model.UnifiedMedia(
+                        id = item.id,
+                        title = item.title,
+                        poster = item.images?.poster,
+                        background = item.images?.background,
+                        description = item.overview,
+                        releaseYear = item.year,
+                        genres = item.genres ?: emptyList(),
+                        rating = item.rating,
+                        mediaType = when (item.type) {
+                            "movie" -> com.ayzal.core.model.UnifiedMedia.MediaType.MOVIE
+                            else -> com.ayzal.core.model.UnifiedMedia.MediaType.TV_SHOW
+                        },
+                        providerId = providerId,
+                        externalIds = com.ayzal.core.model.UnifiedMedia.ExternalIds(
+                            imdb = item.externalIds?.imdb,
+                            tvdb = item.externalIds?.tvdb,
+                            trakt = item.externalIds?.trakt,
+                            tmdb = item.externalIds?.tmdb
+                        )
+                    ))
+                } catch (e: Exception) {
+                    errors.add(com.ayzal.core.mapping.MappingError(item.id, "Failed to map catalogue item $index", e))
+                }
+            }
+        } catch (e: Exception) {
+            errors.add(com.ayzal.core.mapping.MappingError("unknown", "Failed to parse Cloudstream catalogue", e))
+        }
+
+        return com.ayzal.core.mapping.MappingResult(
+            mapped = items,
+            errors = errors,
+            providerId = providerId,
+            ecosystem = ecosystem
+        )
+    }
+
+    override fun mapMetadata(raw: Any, providerId: String): com.ayzal.core.mapping.MappingResult<com.ayzal.core.model.UnifiedMedia> {
+        return try {
+            val meta = if (raw is ExtensionMetaResource) raw else null
+            if (meta == null) {
+                com.ayzal.core.mapping.MappingResult(
+                    mapped = emptyList(),
+                    errors = listOf(com.ayzal.core.mapping.MappingError("unknown", "Invalid Cloudstream metadata format", null)),
+                    providerId = providerId,
+                    ecosystem = ecosystem
+                )
+            } else {
+                com.ayzal.core.mapping.MappingResult(
+                    mapped = listOf(com.ayzal.core.model.UnifiedMedia(
+                        id = meta.id,
+                        title = meta.title,
+                        poster = meta.images?.poster,
+                        background = meta.images?.background,
+                        description = meta.overview,
+                        releaseYear = meta.year,
+                        genres = meta.genres ?: emptyList(),
+                        rating = meta.rating,
+                        mediaType = com.ayzal.core.model.UnifiedMedia.MediaType.MOVIE,
+                        providerId = providerId,
+                        externalIds = com.ayzal.core.model.UnifiedMedia.ExternalIds(
+                            imdb = meta.externalIds?.imdb,
+                            tvdb = meta.externalIds?.tvdb,
+                            trakt = meta.externalIds?.trakt,
+                            tmdb = meta.externalIds?.tmdb
+                        )
+                    )),
+                    providerId = providerId,
+                    ecosystem = ecosystem
+                )
+            }
+        } catch (e: Exception) {
+            com.ayzal.core.mapping.MappingResult(
+                mapped = emptyList(),
+                errors = listOf(com.ayzal.core.mapping.MappingError("unknown", "Failed to map Cloudstream metadata", e)),
+                providerId = providerId,
+                ecosystem = ecosystem
+            )
+        }
+    }
+
+    override fun mapStreams(raw: Any, providerId: String): com.ayzal.core.mapping.MappingResult<com.ayzal.core.model.UnifiedStream> {
+        val streams = mutableListOf<com.ayzal.core.model.UnifiedStream>()
+        val errors = mutableListOf<com.ayzal.core.mapping.MappingError>()
+
+        try {
+            val streamResources = if (raw is List<ExtensionStreamResource>) raw else emptyList()
+
+            streamResources.forEachIndexed { index, item ->
+                try {
+                    streams.add(com.ayzal.core.model.UnifiedStream(
+                        id = item.id,
+                        providerId = providerId,
+                        sourceName = item.title ?: "Cloudstream Source",
+                        url = item.url ?: "",
+                        requestHeaders = item.headers,
+                        mimeType = item.mimeType,
+                        quality = mapQuality(item.quality),
+                        streamType = mapStreamType(item.streamType),
+                        subtitles = item.subtitles?.map { sub ->
+                            com.ayzal.core.model.UnifiedSubtitle(
+                                language = sub.language ?: "unknown",
+                                displayName = sub.displayName,
+                                url = sub.url ?: "",
+                                mimeType = sub.mimeType,
+                                format = sub.format
+                            )
+                        },
+                        audioTracks = item.audioTracks?.map { track ->
+                            com.ayzal.core.model.UnifiedAudioTrack(
+                                id = track.id,
+                                language = track.language ?: "unknown",
+                                displayName = track.displayName,
+                                isDefault = track.isDefault
+                            )
+                        }
+                    ))
+                } catch (e: Exception) {
+                    errors.add(com.ayzal.core.mapping.MappingError(item.id, "Failed to map stream $index", e))
+                }
+            }
+        } catch (e: Exception) {
+            errors.add(com.ayzal.core.mapping.MappingError("unknown", "Failed to parse Cloudstream streams", e))
+        }
+
+        return com.ayzal.core.mapping.MappingResult(
+            mapped = streams,
+            errors = errors,
+            providerId = providerId,
+            ecosystem = ecosystem
+        )
+    }
+
+    override fun mapSubtitles(raw: Any, providerId: String): com.ayzal.core.mapping.MappingResult<com.ayzal.core.model.UnifiedSubtitle> {
+        val subtitles = mutableListOf<com.ayzal.core.model.UnifiedSubtitle>()
+        val errors = mutableListOf<com.ayzal.core.mapping.MappingError>()
+
+        try {
+            val subtitleResources = if (raw is List<ExtensionSubtitle>) raw else emptyList()
+
+            subtitleResources.forEachIndexed { index, item ->
+                try {
+                    subtitles.add(com.ayzal.core.model.UnifiedSubtitle(
+                        language = item.language ?: "unknown",
+                        displayName = item.displayName,
+                        url = item.url ?: "",
+                        mimeType = item.mimeType,
+                        format = item.format
+                    ))
+                } catch (e: Exception) {
+                    errors.add(com.ayzal.core.mapping.MappingError(item.id, "Failed to map subtitle $index", e))
+                }
+            }
+        } catch (e: Exception) {
+            errors.add(com.ayzal.core.mapping.MappingError("unknown", "Failed to parse Cloudstream subtitles", e))
+        }
+
+        return com.ayzal.core.mapping.MappingResult(
+            mapped = subtitles,
+            errors = errors,
+            providerId = providerId,
+            ecosystem = ecosystem
+        )
+    }
+
+    override fun mapEpisodes(raw: Any, providerId: String): com.ayzal.core.mapping.MappingResult<com.ayzal.core.model.UnifiedEpisode> {
+        val episodes = mutableListOf<com.ayzal.core.model.UnifiedEpisode>()
+        val errors = mutableListOf<com.ayzal.core.mapping.MappingError>()
+
+        try {
+            val meta = if (raw is ExtensionMetaResource) raw else null
+            val episodeList = meta?.episodes ?: emptyList()
+
+            episodeList.forEachIndexed { index, item ->
+                try {
+                    episodes.add(com.ayzal.core.model.UnifiedEpisode(
+                        id = item.id,
+                        title = item.title,
+                        season = item.season,
+                        episode = item.episode,
+                        overview = item.overview,
+                        thumbnail = item.thumbnail
+                    ))
+                } catch (e: Exception) {
+                    errors.add(com.ayzal.core.mapping.MappingError(item.id, "Failed to map episode $index", e))
+                }
+            }
+        } catch (e: Exception) {
+            errors.add(com.ayzal.core.mapping.MappingError("unknown", "Failed to parse Cloudstream episodes", e))
+        }
+
+        return com.ayzal.core.mapping.MappingResult(
+            mapped = episodes,
+            errors = errors,
+            providerId = providerId,
+            ecosystem = ecosystem
+        )
+    }
+
+    private fun mapQuality(quality: String?): com.ayzal.core.model.UnifiedStream.StreamQuality {
+        return when (quality?.lowercase()) {
+            "hd", "1080p", "full_hd" -> com.ayzal.core.model.UnifiedStream.StreamQuality.FULL_HD
+            "uhd", "4k" -> com.ayzal.core.model.UnifiedStream.StreamQuality.UHD
+            "sd", "480p" -> com.ayzal.core.model.UnifiedStream.StreamQuality.POOR
+            "720p" -> com.ayzal.core.model.UnifiedStream.StreamQuality.GOOD
+            else -> com.ayzal.core.model.UnifiedStream.StreamQuality.GOOD
+        }
+    }
+
+    private fun mapStreamType(type: String?): com.ayzal.core.model.UnifiedStream.StreamType {
+        return when (type?.lowercase()) {
+            "hls" -> com.ayzal.core.model.UnifiedStream.StreamType.HLS
+            "dash", "mpeg-dash" -> com.ayzal.core.model.UnifiedStream.StreamType.DASH
+            "mp4" -> com.ayzal.core.model.UnifiedStream.StreamType.MP4
+            "mkv" -> com.ayzal.core.model.UnifiedStream.StreamType.MKV
+            "webm" -> com.ayzal.core.model.UnifiedStream.StreamType.WEBM
+            else -> com.ayzal.core.model.UnifiedStream.StreamType.MP4
+        }
+    }
+}
