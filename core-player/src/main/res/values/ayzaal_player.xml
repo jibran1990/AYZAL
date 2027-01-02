@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- AYZAL Player Overlay Theme -->
+    <style name="AyzalPlayerTheme" parent="Theme.AppCompat.NoActionBar">
+        <item name="android:windowFullscreen">true</item>
+        <item name="android:windowBackground">@color/ayzaal_player_bg</item>
+    </style>
+
+    <!-- Glass Pill Style -->
+    <style name="AyzalGlassPill" parent="Widget.AppCompat.Button">
+        <item name="android:background">@drawable/ayzaal_glass_pill</item>
+        <item name="android:textColor">#FFFFFF</item>
+        <item name="android:textSize">12sp</item>
+        <item name="android:paddingHorizontal">8dp</item>
+        <item name="android:paddingVertical">4dp</item>
+    </style>
+
+    <!-- Stream Item Style -->
+    <style name="AyzalStreamItem" parent="Widget.AppCompat.ListView">
+        <item name="android:divider">#333333</item>
+        <item name="android:dividerHeight">1dp</item>
+    </style>

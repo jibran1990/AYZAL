@@ -1,0 +1,292 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="#000000">
+
+    <!-- Video Surface -->
+    <FrameLayout
+        android:id="@+id/ayzaal_player_surface"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:background="#000000"/>
+
+    <!-- Top Gradient Overlay -->
+    <View
+        android:id="@+id/ayzaal_player_top_gradient"
+        android:layout_width="match_parent"
+        android:layout_height="160dp"
+        android:background="@drawable/ayzaal_player_top_gradient"/>
+
+    <!-- Bottom Gradient Overlay -->
+    <View
+        android:id="@+id/ayzaal_player_bottom_gradient"
+        android:layout_width="match_parent"
+        android:layout_height="200dp"
+        android:layout_gravity="bottom"
+        android:background="@drawable/ayzaal_player_bottom_gradient"/>
+
+    <!-- Left Brightness Zone (Mobile Only) -->
+    <FrameLayout
+        android:id="@+id/ayzaal_player_left_zone"
+        android:layout_width="80dp"
+        android:layout_height="match_parent"
+        android:layout_gravity="left"
+        android:background="@android:color/transparent"/>
+
+    <!-- Right Volume Zone (Mobile Only) -->
+    <FrameLayout
+        android:id="@+id/ayzaal_player_right_zone"
+        android:layout_width="80dp"
+        android:layout_height="match_parent"
+        android:layout_gravity="right"
+        android:background="@android:color/transparent"/>
+
+    <!-- Top Controls Overlay -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:padding="16dp">
+
+        <!-- Title -->
+        <TextView
+            android:id="@+id/ayzaal_player_title"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="Movie Title"
+            android:textSize="20sp"
+            android:textStyle="bold"
+            android:textColor="#FFFFFF"
+            android:shadowColor="#000000"
+            android:shadowRadius="4"/>
+
+        <TextView
+            android:id="@+id/ayzaal_player_subtitle"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="S1 E3 • Attachment"
+            android:textSize="14sp"
+            android:textColor="#CCCCCC"
+            android:layout_marginTop="4dp"/>
+    </LinearLayout>
+
+    <!-- Top Right Action Pills -->
+    <LinearLayout
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_gravity="top|right"
+        android:orientation="horizontal"
+        android:padding="16dp"
+        android:spacing="12dp">
+
+        <com.ayzal.player.ui.longpress.ActionPillButton
+            android:id="@+id/ayzaal_player_btn_download"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:icon="@drawable/ic_ayzaal_download"
+            android:label="Download"/>
+
+        <com.ayzal.player.ui.longpress.ActionPillButton
+            android:id="@+id/ayzaal_player_btn_lock"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:icon="@drawable/ic_ayzaal_lock"
+            android:label="Lock"/>
+
+        <com.ayzal.player.ui.longpress.ActionPillButton
+            android:id="@+id/ayzaal_player_btn_cast"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:icon="@drawable/ic_ayzaal_cast"
+            android:label="Cast"/>
+    </LinearLayout>
+
+    <!-- Center Play/Pause Overlay -->
+    <RelativeLayout
+        android:id="@+id/ayzaal_player_center_overlay"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:clickable="true"
+        android:focusable="true"
+        android:visibility="gone">
+
+        <Button
+            android:id="@+id/ayzaal_player_play_pause"
+            android:layout_width="96dp"
+            android:layout_height="96dp"
+            android:layout_gravity="center"
+            android:background="@drawable/ayzaal_play_button_big"
+            android:text="▶"
+            android:textColor="#000000"
+            android:textSize="48sp"
+            android:textStyle="bold"/>
+    </RelativeLayout>
+
+    <!-- Skip Intro/Outro Buttons -->
+    <LinearLayout
+        android:id="@+id/ayzaal_player_skip_row"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_gravity="bottom|center_horizontal"
+        android:layout_marginBottom="120dp"
+        android:orientation="horizontal"
+        android:spacing="16dp"
+        android:visibility="gone">
+
+        <com.ayzal.player.ui.longpress.SkipButtonView
+            android:id="@+id/ayzaal_player_btn_skip_intro"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="Skip Intro"
+            android:visibility="gone"/>
+
+        <com.ayzal.player.ui.longpress.SkipButtonView
+            android:id="@+id/ayzaal_player_btn_skip_outro"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="Skip Outro"
+            android:visibility="gone"/>
+    </LinearLayout>
+
+    <!-- Bottom Player Controls -->
+    <LinearLayout
+        android:id="@+id/ayzaal_player_bottom_controls"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_gravity="bottom"
+        android:orientation="vertical"
+        android:padding="16dp">
+
+        <!-- Timeline -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal"
+            android:paddingBottom="16dp">
+
+            <TextView
+                android:id="@+id/ayzaal_player_current_time"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="0:00"
+                android:textColor="#FFFFFF"
+                android:textSize="12sp"/>
+
+            <SeekBar
+                android:id="@+id/ayzaal_player_seek_bar"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginHorizontal="8dp"
+                android:max="1000"
+                android:progress="0"/>
+
+            <TextView
+                android:id="@+id/ayzaal_player_duration"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="-5:57"
+                android:textColor="#FFFFFF"
+                android:textSize="12sp"/>
+        </LinearLayout>
+
+        <!-- Main Controls -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal"
+            android:gravity="center">
+
+            <ImageButton
+                android:id="@+id/ayzaal_player_btn_previous"
+                android:layout_width="48dp"
+                android:layout_height="48dp"
+                android:background="@drawable/ayzaal_player_control_bg"
+                android:src="@drawable/ic_ayzaal_previous"
+                android:tint="#FFFFFF"/>
+
+            <ImageButton
+                android:id="@+id/ayzaal_player_btn_play_pause"
+                android:layout_width="64dp"
+                android:layout_height="64dp"
+                android:layout_marginHorizontal="16dp"
+                android:background="@drawable/ayzaal_play_button_big"
+                android:src="@drawable/ic_ayzaal_play"
+                android:tint="#000000"/>
+
+            <ImageButton
+                android:id="@+id/ayzaal_player_btn_next"
+                android:layout_width="48dp"
+                android:layout_height="48dp"
+                android:background="@drawable/ayzaal_player_control_bg"
+                android:src="@drawable/ic_ayzaal_next"
+                android:tint="#FFFFFF"/>
+        </LinearLayout>
+
+        <!-- Source Selector Row -->
+        <LinearLayout
+            android:id="@+id/ayzaal_player_source_row"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_gravity="bottom"
+            android:orientation="horizontal"
+            android:padding="16dp"
+            android:visibility="gone">
+
+            <Button
+                android:id="@+id/ayzaal_player_btn_subtitles"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="Subtitles"
+                android:textColor="#FFFFFF"
+                android:backgroundTint="#333333"
+                android:paddingHorizontal="16dp"
+                android:paddingVertical="8dp"/>
+
+            <View
+                android:layout_width="1dp"
+                android:layout_height="24dp"
+                android:background="#666666"/>
+
+            <Button
+                android:id="@+id/ayzaal_player_btn_audio"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="Audio"
+                android:textColor="#FFFFFF"
+                android:backgroundTint="#333333"
+                android:paddingHorizontal="16dp"
+                android:paddingVertical="8dp"/>
+
+            <View
+                android:layout_width="1dp"
+                android:layout_height="24dp"
+                android:background="#666666"/>
+
+            <Button
+                android:id="@+id/ayzaal_player_btn_sources"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="Source"
+                android:textColor="#FFFFFF"
+                android:backgroundTint="#333333"
+                android:paddingHorizontal="16dp"
+                android:paddingVertical="8dp"/>
+
+            <View
+                android:layout_width="1dp"
+                android:layout_height="24dp"
+                android:background="#666666"/>
+
+            <Button
+                android:id="@+id/ayzaal_player_btn_settings"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="Settings"
+                android:textColor="#FFFFFF"
+                android:backgroundTint="#333333"
+                android:paddingHorizontal="16dp"
+                android:paddingVertical="8dp"/>
+        </LinearLayout>
+
+    </LinearLayout>
