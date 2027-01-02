@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 1000" width="100%" height="100%">
+  <defs>
+    <linearGradient id="purpleGradient" x1="0%" y1="100%" x2="50%" y2="0%">
+      <stop offset="0%" stop-color="#5E22B5"/>
+      <stop offset="50%" stop-color="#9D4ED0"/>
+      <stop offset="100%" stop-color="#C77DFF"/>
+    </linearGradient>
+    <linearGradient id="orangeGradient" x1="50%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#FF5A5F"/>
+      <stop offset="50%" stop-color="#FF4500"/>
+      <stop offset="100%" stop-color="#FF7A00"/>
+    </linearGradient>
+    <linearGradient id="playGradient" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#FF007A"/>
+      <stop offset="100%" stop-color="#FF5500"/>
+    </linearGradient>
+    <filter id="glow" x="-20%" y="-20%" width="140%" height="140%">
+      <feGaussianBlur stdDeviation="15" result="blur"/>
+      <feComposite in="SourceGraphic" in2="blur" operator="over"/>
+    </filter>
+  </defs>
+  <g id="logo_group" transform="translate(100,50)">
+    <!-- Stylized 'A' Letterform -->
+    <path id="left_leg_purple" d="M 400 150 L 220 620 L 310 620 L 450 320 Z" fill="url(#purpleGradient)"/>
+    <path id="right_leg_orange" d="M 450 180 L 600 620 L 510 620 L 420 380 Z" fill="url(#orangeGradient)"/>
+    <!-- Orbiting Ring / Swirl -->
+    <path id="orbit_ring" d="M 230 450 C 250 390,550 280,610 420 C 630 460, 500 530, 420 500" fill="none"
+          stroke="url(#orangeGradient)" stroke-width="28" stroke-linecap="round"/>
+    <!-- Play Button in Center -->
+    <polygon id="play_button" points="430,360 520,410 430,460" fill="url(#playGradient)" filter="url(#glow)"/>
+    <!-- Brand Name Text -->
+    <g id="brand_text" transform="translate(150, 750)">
+      <path d="M 30 0 L 70 -60 L 110 0 M 45 -30 L 95 -30" stroke="#FFFFFF" stroke-width="18" stroke-linecap="round"
+            stroke-linejoin="round" fill="none"/>
+      <path d="M 140 -60 L 175 -25 L 210 -60 M 175 -25 L 175 0" stroke="#FFFFFF" stroke-width="18" fill="none"/>
+      <path d="M 240 -60 L 310 -60 L 240 0 L 310 0" stroke="#FFFFFF" stroke-width="18" fill="none"/>
+      <path d="M 340 0 L 380 -60 L 420 0 M 355 -30 L 405 -30" stroke="#FFFFFF" stroke-width="18" fill="none"/>
+      <path d="M 450 -60 L 450 0 L 510 0" stroke="#FFFFFF" stroke-width="18" fill="none"/>
+    </g>
+  </g>
+</svg>
