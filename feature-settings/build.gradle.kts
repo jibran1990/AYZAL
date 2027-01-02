@@ -43,7 +43,7 @@ dependencies {
     implementation(project(":core-ui"))
     implementation(project(":provider-manager"))
     implementation(project(":core-sync"))
-implementation(project(":core-trailer"))
+    implementation(project(":core-trailer"))
     implementation("androidx.lifecycle:lifecycle-runtime-ktx:2.8.0")
     implementation("androidx.compose.ui:ui:1.5.0")
     implementation("androidx.compose.material3:material3:1.2.0")
