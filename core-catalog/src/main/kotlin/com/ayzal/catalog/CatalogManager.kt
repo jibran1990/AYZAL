@@ -1,19 +1,25 @@
 package com.ayzal.catalog
 
 import android.content.Context
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
 import com.ayzal.core.model.UnifiedMedia
 import com.ayzal.catalog.model.*
-import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.withContext
 
 /**
  * Catalog manager for default content sources.
  * 
  * Supports Cinemeta (open, no API key required) and IMDb (requires API key)
  * as default catalog sources for content discovery.
+ * 
+ * Features:
+ * - Default catalog preference: Indian + International content
+ * - Per-provider catalog enable/disable toggle
+ * - Region and language filtering
+ * - Content discovery with genre, year, rating filters
  */
 class CatalogManager(
     private val context: Context
@@ -25,14 +31,18 @@ class CatalogManager(
     private val _currentCatalog = MutableStateFlow<CatalogConfig>(DefaultCatalogs.CINEMETA)
     private val _availableGenres = MutableStateFlow<List<GenreFilter>>(emptyList())
     private val _isLoading = MutableStateFlow(false)
+    private val _providerCatalogEnabled = MutableStateFlow<Map<String, Boolean>>(emptyMap())
 
     val currentCatalog: StateFlow<CatalogConfig> = _currentCatalog.asStateFlow()
     val availableGenres: StateFlow<List<GenreFilter>> = _availableGenres.asStateFlow()
     val isLoading: StateFlow<Boolean> = _isLoading.asStateFlow()
+    val providerCatalogEnabled: StateFlow<Map<String, Boolean>> = _providerCatalogEnabled.asStateFlow()
 
     init {
         // Load saved catalog config
         loadSavedCatalogConfig()
+        // Load provider catalog enable/disable states
+        loadProviderCatalogStates()
     }
 
     /**
@@ -55,10 +65,78 @@ class CatalogManager(
     }
 
     /**
+     * Set the default catalog to Indian + International content.
+     * This is the recommended default for users in India.
+     */
+    suspend fun setDefaultIndianInternationalCatalog() {
+        val config = DefaultCatalogs.CINEMETA.copy(
+            regionPreference = RegionPreference(
+                includeIndia = true,
+                includeInternational = true,
+                includeUnitedStates = false,
+                includeUnitedKingdom = false
+            ),
+            languagePreference = LanguagePreference(
+                primaryLanguage = "en",
+                secondaryLanguage = "hi",
+                preferredLanguages = listOf("en", "hi", "ta", "te", "bn", "mr", "gu", "kn", "ml", "pa")
+            )
+        )
+        _currentCatalog.value = config
+        saveCatalogConfig(config)
+    }
+
+    /**
      * Set IMDb API key (required for IMDb source).
      */
     suspend fun setImdbApiKey(apiKey: String) {
         imdbApi.setApiKey(apiKey)
+    }
+
+    /**
+     * Update region preference for catalog content.
+     */
+    suspend fun updateRegionPreference(regionPreference: RegionPreference) {
+        val current = _currentCatalog.value
+        _currentCatalog.value = current.copy(regionPreference = regionPreference)
+        saveCatalogConfig(_currentCatalog.value)
+    }
+
+    /**
+     * Update language preference for catalog content.
+     */
+    suspend fun updateLanguagePreference(languagePreference: LanguagePreference) {
+        val current = _currentCatalog.value
+        _currentCatalog.value = current.copy(languagePreference = languagePreference)
+        saveCatalogConfig(_currentCatalog.value)
+    }
+
+    /**
+     * Enable or disable catalog from a specific provider/repository.
+     * 
+     * Users can choose which providers' catalogs appear in their home screen.
+     * This allows lightweight setups where only desired repos show content.
+     */
+    suspend fun setProviderCatalogEnabled(providerId: String, enabled: Boolean) {
+        val current = _providerCatalogEnabled.value
+        val updated = current.toMutableMap()
+        updated[providerId] = enabled
+        _providerCatalogEnabled.value = updated
+        saveProviderCatalogState(providerId, enabled)
+    }
+
+    /**
+     * Check if catalog from a specific provider is enabled.
+     */
+    fun isProviderCatalogEnabled(providerId: String): Boolean {
+        return _providerCatalogEnabled.value[providerId] ?: true // Default to enabled
+    }
+
+    /**
+     * Get all provider catalog enable/disable states.
+     */
+    fun getProviderCatalogStates(): Map<String, Boolean> {
+        return _providerCatalogEnabled.value
     }
 
     /**
@@ -68,8 +146,16 @@ class CatalogManager(
         _isLoading.value = true
         try {
             return when (_currentCatalog.value.source) {
-                CatalogSource.CINEMETA -> cinemetaApi.getTrending(type, page)
-                CatalogSource.IMDB -> imdbApi.getTrending(type, page)
+                CatalogSource.CINEMETA -> cinemetaApi.getTrending(
+                    type, page,
+                    _currentCatalog.value.regionPreference,
+                    _currentCatalog.value.languagePreference
+                )
+                CatalogSource.IMDB -> imdbApi.getTrending(
+                    type, page,
+                    _currentCatalog.value.regionPreference,
+                    _currentCatalog.value.languagePreference
+                )
                 CatalogSource.CUSTOM -> emptyList()
             }
         } finally {
@@ -84,8 +170,16 @@ class CatalogManager(
         _isLoading.value = true
         try {
             return when (_currentCatalog.value.source) {
-                CatalogSource.CINEMETA -> cinemetaApi.getPopular(type, page)
-                CatalogSource.IMDB -> imdbApi.getPopular(type, page)
+                CatalogSource.CINEMETA -> cinemetaApi.getPopular(
+                    type, page,
+                    _currentCatalog.value.regionPreference,
+                    _currentCatalog.value.languagePreference
+                )
+                CatalogSource.IMDB -> imdbApi.getPopular(
+                    type, page,
+                    _currentCatalog.value.regionPreference,
+                    _currentCatalog.value.languagePreference
+                )
                 CatalogSource.CUSTOM -> emptyList()
             }
         } finally {
@@ -100,8 +194,16 @@ class CatalogManager(
         _isLoading.value = true
         try {
             return when (_currentCatalog.value.source) {
-                CatalogSource.CINEMETA -> cinemetaApi.getLatest(type, page)
-                CatalogSource.IMDB -> imdbApi.getLatest(type, page)
+                CatalogSource.CINEMETA -> cinemetaApi.getLatest(
+                    type, page,
+                    _currentCatalog.value.regionPreference,
+                    _currentCatalog.value.languagePreference
+                )
+                CatalogSource.IMDB -> imdbApi.getLatest(
+                    type, page,
+                    _currentCatalog.value.regionPreference,
+                    _currentCatalog.value.languagePreference
+                )
                 CatalogSource.CUSTOM -> emptyList()
             }
         } finally {
@@ -116,8 +218,16 @@ class CatalogManager(
         _isLoading.value = true
         try {
             return when (_currentCatalog.value.source) {
-                CatalogSource.CINEMETA -> cinemetaApi.search(query, type, page)
-                CatalogSource.IMDB -> imdbApi.search(query, type, page)
+                CatalogSource.CINEMETA -> cinemetaApi.search(
+                    query, type, page,
+                    _currentCatalog.value.regionPreference,
+                    _currentCatalog.value.languagePreference
+                )
+                CatalogSource.IMDB -> imdbApi.search(
+                    query, type, page,
+                    _currentCatalog.value.regionPreference,
+                    _currentCatalog.value.languagePreference
+                )
                 CatalogSource.CUSTOM -> emptyList()
             }
         } finally {
@@ -142,7 +252,7 @@ class CatalogManager(
      * Get content filtered by type, genre, year, and rating.
      * 
      * This is the main discover function that combines filtering
-     * with the current catalog source.
+     * with the current catalog source and region/language preferences.
      */
     suspend fun discover(
         filter: DiscoverFilter
@@ -151,7 +261,7 @@ class CatalogManager(
         try {
             val allItems = mutableListOf<UnifiedMedia>()
 
-            // Fetch from current catalog
+            // Fetch from current catalog with region/language preferences
             val catalogItems = when (_currentCatalog.value.source) {
                 CatalogSource.CINEMETA -> cinemetaApi.getTrending(
                     type = when (filter.contentType) {
@@ -159,7 +269,9 @@ class CatalogManager(
                         ContentTypeFilter.TV_SHOW -> "series"
                         ContentTypeFilter.BOTH -> "movie"
                     },
-                    page = filter.page
+                    page = filter.page,
+                    regionPreference = filter.regionPreference,
+                    languagePreference = filter.languagePreference
                 )
                 CatalogSource.IMDB -> imdbApi.getTrending(
                     type = when (filter.contentType) {
@@ -167,7 +279,9 @@ class CatalogManager(
                         ContentTypeFilter.TV_SHOW -> "series"
                         ContentTypeFilter.BOTH -> "movie"
                     },
-                    page = filter.page
+                    page = filter.page,
+                    regionPreference = filter.regionPreference,
+                    languagePreference = filter.languagePreference
                 )
                 CatalogSource.CUSTOM -> emptyList()
             }
@@ -253,11 +367,21 @@ class CatalogManager(
 
     private suspend fun loadSavedCatalogConfig() {
         // Load from DataStore/SharedPreferences
-        // Default to Cinemeta
+        // Default to Cinemeta with Indian + International
         _currentCatalog.value = DefaultCatalogs.CINEMETA
     }
 
     private suspend fun saveCatalogConfig(config: CatalogConfig) {
+        // Save to DataStore/SharedPreferences
+    }
+
+    private suspend fun loadProviderCatalogStates() {
+        // Load from DataStore/SharedPreferences
+        // Default to all providers enabled
+        _providerCatalogEnabled.value = emptyMap()
+    }
+
+    private suspend fun saveProviderCatalogState(providerId: String, enabled: Boolean) {
         // Save to DataStore/SharedPreferences
     }
 }

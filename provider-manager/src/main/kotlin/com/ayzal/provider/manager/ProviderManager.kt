@@ -77,9 +77,20 @@ class ProviderManager(
     /** Track provider failures for isolation */
     private val providerFailures = ConcurrentHashMap<String, Long>()
 
+    /** Track which providers have catalogs enabled for home screen */
+    private val providerCatalogEnabled = ConcurrentHashMap<String, Boolean>().apply {
+        put("NUVIO", true)
+        put("STREMIO", true)
+        put("CLOUDSTREAM", true)
+    }
+
     /** All provider statuses */
     val allProviders: List<ProviderStatus>
         get() = listOf(_nuvioStatus.value, _stremioStatus.value, _cloudstreamStatus.value)
+
+    /** All provider catalog enable/disable states */
+    val allProviderCatalogStates: Map<String, Boolean>
+        get() = providerCatalogEnabled.toMap()
 
     /** Initialize all providers */
     fun initProviders() {
@@ -162,6 +173,16 @@ class ProviderManager(
             "STREMIO" -> updateProviderStatus("STREMIO") { it.copy(isEnabled = enabled) }
             "CLOUDSTREAM" -> updateProviderStatus("CLOUDSTREAM") { it.copy(isEnabled = enabled) }
         }
+    }
+
+    /** Enable/disable catalog from a specific provider for home screen */
+    fun setProviderCatalogEnabled(ecosystem: String, enabled: Boolean) {
+        providerCatalogEnabled[ecosystem] = enabled
+    }
+
+    /** Check if catalog from a specific provider is enabled */
+    fun isProviderCatalogEnabled(ecosystem: String): Boolean {
+        return providerCatalogEnabled[ecosystem] ?: true
     }
 
     /** Get a specific provider's catalogue */
@@ -337,10 +358,10 @@ class ProviderManager(
         val seenIds = ConcurrentHashMap<String, Boolean>()
 
         supervisorScope {
-            val enabledProviders = enabledProviderEcosystems()
+            val catalogProviders = catalogEnabledProviderEcosystems()
 
             launch {
-                if ("NUVIO" in enabledProviders) {
+                if ("NUVIO" in catalogProviders) {
                     try {
                         val nuvioCatalogue = nuvioProvider.getCatalogues().first()
                         nuvioCatalogue.forEach { media ->
@@ -360,7 +381,7 @@ class ProviderManager(
             }
 
             launch {
-                if ("STREMIO" in enabledProviders) {
+                if ("STREMIO" in catalogProviders) {
                     try {
                         val stremioCatalogue = stremioProvider.getCatalogues().first()
                         stremioCatalogue.forEach { media ->
@@ -380,7 +401,7 @@ class ProviderManager(
             }
 
             launch {
-                if ("CLOUDSTREAM" in enabledProviders) {
+                if ("CLOUDSTREAM" in catalogProviders) {
                     try {
                         val cloudstreamCatalogue = cloudstreamProvider.getCatalogues().first()
                         cloudstreamCatalogue.forEach { media ->
@@ -441,6 +462,12 @@ class ProviderManager(
             .filter { it.healthStatus != ProviderHealth.UNHEALTHY }
             .map { it.ecosystem }
             .toSet()
+    }
+
+    /** Get list of providers that have catalogs enabled for home screen */
+    fun catalogEnabledProviderEcosystems(): Set<String> {
+        return enabledProviderEcosystems()
+            .filter { ecosystem -> providerCatalogEnabled[ecosystem] != false }
     }
 
     /** Update provider status atomically */

@@ -4,18 +4,34 @@ import com.ayzal.core.model.UnifiedMedia
 import kotlinx.serialization.Serializable
 
 /**
- * Default catalog source types.
+ * Content region preferences for catalog filtering.
+ * 
+ * Users can select which regions' content to show in their catalogs.
+ * Default: India + International content.
  */
-enum class CatalogSource {
-    CINEMETA,
-    IMDB,
-    CUSTOM
-}
+@Serializable
+data class RegionPreference(
+    val includeIndia: Boolean = true,
+    val includeInternational: Boolean = true,
+    val includeUnitedStates: Boolean = false,
+    val includeUnitedKingdom: Boolean = false,
+    val includeCanada: Boolean = false,
+    val includeAustralia: Boolean = false,
+    val customRegions: List<String> = emptyList()
+)
 
 /**
- * Default catalog configuration.
- * 
- * Users can select which default catalog to use for content discovery.
+ * Language preference for catalog content.
+ */
+@Serializable
+data class LanguagePreference(
+    val primaryLanguage: String = "en",           // English (International)
+    val secondaryLanguage: String = "hi",         // Hindi (Indian)
+    val preferredLanguages: List<String> = listOf("en", "hi", "ta", "te", "bn", "mr", "gu", "kn", "ml", "pa")
+)
+
+/**
+ * Default catalog configuration with region and language preferences.
  */
 @Serializable
 data class CatalogConfig(
@@ -23,7 +39,8 @@ data class CatalogConfig(
     val apiKey: String?,
     val baseUrl: String?,
     val isEnabled: Boolean = true,
-    val preferredLanguage: String = "en",
+    val regionPreference: RegionPreference = RegionPreference(),
+    val languagePreference: LanguagePreference = LanguagePreference(),
     val updatedAt: Long = System.currentTimeMillis()
 )
 
@@ -37,7 +54,17 @@ object DefaultCatalogs {
         apiKey = null,
         baseUrl = "https://v3-cinemeta.stremio.com",
         isEnabled = true,
-        preferredLanguage = "en"
+        regionPreference = RegionPreference(
+            includeIndia = true,
+            includeInternational = true,
+            includeUnitedStates = false,
+            includeUnitedKingdom = false
+        ),
+        languagePreference = LanguagePreference(
+            primaryLanguage = "en",
+            secondaryLanguage = "hi",
+            preferredLanguages = listOf("en", "hi", "ta", "te", "bn", "mr", "gu", "kn", "ml", "pa")
+        )
     )
 
     /** IMDb - Internet Movie Database */
@@ -71,7 +98,8 @@ object DefaultCatalogs {
 data class GenreFilter(
     val id: String,
     val name: String,
-    val isSelected: Boolean = false
+    val isSelected: Boolean = false,
+    val region: String = "INTERNATIONAL" // "INDIA", "INTERNATIONAL", or specific country
 )
 
 /**
@@ -86,7 +114,8 @@ enum class ContentTypeFilter {
 /**
  * Discover filter configuration.
  * 
- * Users can filter content by type (movie/series) and genre.
+ * Users can filter content by type (movie/series), genre, year, rating,
+ * and region/language preferences.
  */
 @Serializable
 data class DiscoverFilter(
@@ -96,7 +125,9 @@ data class DiscoverFilter(
     val minRating: Float? = null,
     val sortBy: SortBy = SortBy.POPULARITY,
     val page: Int = 1,
-    val pageSize: Int = 20
+    val pageSize: Int = 20,
+    val regionPreference: RegionPreference = RegionPreference(),
+    val languagePreference: LanguagePreference = LanguagePreference()
 )
 
 /**
@@ -131,26 +162,34 @@ interface CatalogApi {
     /** Get trending content from the default catalog. */
     suspend fun getTrending(
         type: String,
-        page: Int
+        page: Int,
+        regionPreference: RegionPreference,
+        languagePreference: LanguagePreference
     ): List<UnifiedMedia>
 
     /** Get popular content from the default catalog. */
     suspend fun getPopular(
         type: String,
-        page: Int
+        page: Int,
+        regionPreference: RegionPreference,
+        languagePreference: LanguagePreference
     ): List<UnifiedMedia>
 
     /** Get latest content from the default catalog. */
     suspend fun getLatest(
         type: String,
-        page: Int
+        page: Int,
+        regionPreference: RegionPreference,
+        languagePreference: LanguagePreference
     ): List<UnifiedMedia>
 
     /** Search content in the default catalog. */
     suspend fun search(
         query: String,
         type: String?,
-        page: Int
+        page: Int,
+        regionPreference: RegionPreference,
+        languagePreference: LanguagePreference
     ): List<UnifiedMedia>
 
     /** Get available genres from the default catalog. */
@@ -162,26 +201,48 @@ interface CatalogApi {
  * 
  * Cinemeta is an open metadata API used by Stremio add-ons.
  * Provides movie and TV show metadata without requiring an API key.
+ * Supports filtering by region (India + International) and language.
  */
 class CinemetaApi : CatalogApi {
 
     private val baseUrl = "https://v3-cinemeta.stremio.com"
 
-    override suspend fun getTrending(type: String, page: Int): List<UnifiedMedia> {
-        // Implementation would call Cinemeta API
+    override suspend fun getTrending(
+        type: String,
+        page: Int,
+        regionPreference: RegionPreference,
+        languagePreference: LanguagePreference
+    ): List<UnifiedMedia> {
+        // Implementation would call Cinemeta API with region/language filters
         // https://v3-cinemeta.stremio.com/meta/popular/movie.json
         return emptyList()
     }
 
-    override suspend fun getPopular(type: String, page: Int): List<UnifiedMedia> {
+    override suspend fun getPopular(
+        type: String,
+        page: Int,
+        regionPreference: RegionPreference,
+        languagePreference: LanguagePreference
+    ): List<UnifiedMedia> {
         return emptyList()
     }
 
-    override suspend fun getLatest(type: String, page: Int): List<UnifiedMedia> {
+    override suspend fun getLatest(
+        type: String,
+        page: Int,
+        regionPreference: RegionPreference,
+        languagePreference: LanguagePreference
+    ): List<UnifiedMedia> {
         return emptyList()
     }
 
-    override suspend fun search(query: String, type: String?, page: Int): List<UnifiedMedia> {
+    override suspend fun search(
+        query: String,
+        type: String?,
+        page: Int,
+        regionPreference: RegionPreference,
+        languagePreference: LanguagePreference
+    ): List<UnifiedMedia> {
         return emptyList()
     }
 
@@ -196,7 +257,9 @@ class CinemetaApi : CatalogApi {
             GenreFilter("thriller", "Thriller"),
             GenreFilter("romance", "Romance"),
             GenreFilter("documentary", "Documentary"),
-            GenreFilter("animation", "Animation")
+            GenreFilter("animation", "Animation"),
+            GenreFilter("bollywood", "Bollywood", region = "INDIA"),
+            GenreFilter("regional", "Regional Indian", region = "INDIA")
         )
     }
 }
@@ -215,19 +278,40 @@ class ImdbApi : CatalogApi {
         this.apiKey = apiKey
     }
 
-    override suspend fun getTrending(type: String, page: Int): List<UnifiedMedia> {
+    override suspend fun getTrending(
+        type: String,
+        page: Int,
+        regionPreference: RegionPreference,
+        languagePreference: LanguagePreference
+    ): List<UnifiedMedia> {
         return emptyList()
     }
 
-    override suspend fun getPopular(type: String, page: Int): List<UnifiedMedia> {
+    override suspend fun getPopular(
+        type: String,
+        page: Int,
+        regionPreference: RegionPreference,
+        languagePreference: LanguagePreference
+    ): List<UnifiedMedia> {
         return emptyList()
     }
 
-    override suspend fun getLatest(type: String, page: Int): List<UnifiedMedia> {
+    override suspend fun getLatest(
+        type: String,
+        page: Int,
+        regionPreference: RegionPreference,
+        languagePreference: LanguagePreference
+    ): List<UnifiedMedia> {
         return emptyList()
     }
 
-    override suspend fun search(query: String, type: String?, page: Int): List<UnifiedMedia> {
+    override suspend fun search(
+        query: String,
+        type: String?,
+        page: Int,
+        regionPreference: RegionPreference,
+        languagePreference: LanguagePreference
+    ): List<UnifiedMedia> {
         return emptyList()
     }
 
