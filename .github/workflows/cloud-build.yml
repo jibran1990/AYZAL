@@ -2,7 +2,7 @@ name: AYZAL Cloud Build Pipeline
 
 on:
   push:
-    branches: [ main, develop ]
+    branches: [ main ]
   pull_request:
     branches: [ main ]
   workflow_dispatch:
@@ -46,7 +46,7 @@ jobs:
         run: chmod +x gradlew
       
       - name: Run Unit Tests
-        run: ./gradlew testDebugUnitTest
+        run: ./gradlew test
         env:
           ANDROID_SDK_ROOT: ${{ env.ANDROID_SDK_ROOT }}
       
@@ -56,8 +56,8 @@ jobs:
         with:
           name: test-reports
           path: |
-            **/build/reports/tests/testDebugUnitTest/
-            **/build/test-results/testDebugUnitTest/
+            **/build/reports/tests/test/
+            **/build/test-results/test/
 
   build-android-phone:
     name: Build Android Phone APK
@@ -105,7 +105,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: ayzal-phone-apk
-          path: app/build/outputs/apk/debug/ayzal-debug.apk
+          path: app/build/outputs/apk/debug/*.apk
 
   build-android-tv:
     name: Build Android TV APK
@@ -153,4 +153,4 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: ayzal-tv-apk
-          path: app/build/outputs/apk/debug/ayzal-debug.apk
+          path: app/build/outputs/apk/debug/*.apk
