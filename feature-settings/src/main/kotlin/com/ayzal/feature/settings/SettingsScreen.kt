@@ -255,7 +255,30 @@ fun PlaybackSettingsSection(onNavigate: (NavigationDestination) -> Unit) {
             isOn = skipOutro.value,
             onToggle = { skipOutro.value = !skipOutro.value }
         )
+        
+        SectionTitle(title = "Trailer Preview")
+        
+        TrailerSettingsScreen(
+            preferences = trailerPreferences.value,
+            onPreferencesChange = { trailerPreferences.value = it }
+        )
     }
+}
+
+/**
+ * Trailer settings state.
+ */
+var trailerPreferences by remember {
+    mutableStateOf(
+        com.ayzal.trailer.model.TrailerPreferences(
+            isEnabled = true,
+            autoSound = true,
+            previewStartDelaySeconds = 3,
+            preferredQuality = com.ayzal.trailer.model.TrailerQuality.FULL_HD_1080P,
+            trailerLanguage = "auto",
+            dataSaver = false
+        )
+    )
 }
 
 /**

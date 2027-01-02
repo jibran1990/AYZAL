@@ -3,8 +3,15 @@ package com.ayzal.feature.home
 import android.content.Context
 import com.ayzal.core.mapping.DuplicateDetector
 import com.ayzal.core.model.UnifiedMedia
+import com.ayzal.preview.PreviewPlayer
+import com.ayzal.preview.PreviewFocusManager
+import com.ayzal.preview.PreviewUIController
 import com.ayzal.provider.manager.ProviderManager
-import androidx.compose.foundation.*
+import com.ayzal.trailer.model.TrailerMetadata
+import com.ayzal.trailer.model.TrailerPreferences
+import com.ayzal.trailer.model.TrailerQuality
+import com.ayzal.ui.theme.AyzalSpacing
+import androidx.compose.foundation.Column
 import androidx.compose.foundation.HorizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -13,17 +20,17 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import com.ayzal.ui.theme.AyzaalColors
-import com.ayzal.ui.theme.AyzaalSpacing
-import com.ayzal.ui.theme.AyzaalTypography
+import com.ayzal.ui.theme.AyzalColors
+import com.ayzal.ui.theme.AyzalTypography
 import com.ayzal.ui.theme.NavigationDestination
 
 /**
- * Home screen feature implementing Netflix-style browsing layout.
+ * Home screen feature with trailer preview integration.
  * 
  * Features:
  * - Hero banner with cinematic artwork
- * - Horizontal content rails (Continue Watching, Trending, Popular, etc.)
+ * - Trailer preview auto-play when title is focused
+ * - Horizontal content rails
  * - Grid-based content browsing
  * - Focus/hover animations on cards
  * - Consistent spacing and poster sizing
@@ -34,6 +41,9 @@ import com.ayzal.ui.theme.NavigationDestination
 @Composable
 fun HomeScreen(
     providerManager: ProviderManager,
+    previewPlayer: PreviewPlayer,
+    previewFocusManager: PreviewFocusManager,
+    previewUIController: PreviewUIController,
     onMediaSelected: (UnifiedMedia) -> Unit,
     onNavigate: (NavigationDestination) -> Unit,
     context: Context
@@ -41,35 +51,29 @@ fun HomeScreen(
     val scrollState = rememberScrollState()
     val duplicateDetector = DuplicateDetector()
     
-    // Load catalogues from all enabled providers concurrently
-    val catalogues by remember {
+    // Load catalogs from all enabled providers concurrently
+    val catalogs by remember {
         mutableStateOf<List<UnifiedMedia>>(emptyList())
     }
     val isLoading by remember { mutableStateOf(false) }
     
-    // Load combined catalogues on screen load
+    // Load combined catalogs on screen load
     LaunchedEffect(Unit) {
         isLoading = true
-        // In a real implementation, this would observe providerManager.getCombinedCatalogues()
-        catalogues.value = listOf() // Placeholder - populated by provider manager flow
+        catalogs.value = listOf() // Placeholder - populated by provider manager flow
         isLoading = false
     }
     
     Scaffold(
         scaffoldState = rememberScaffoldState(),
         bottomBar = {
-            // Bottom navigation for phone
             BottomNavigation(
                 selectedItemId = 1
             ) {
-                val items = if (true) { // TV check done inside BoxWithConstraints below
-                    NavigationDestination.PhoneNavBarItems
-                } else {
-                    NavigationDestination.PhoneNavBarItems
-                }
+                val items = NavigationDestination.PhoneNavBarItems
                 items.forEach { item ->
                     BottomNavigationItem(
-                        selected = false, // Placeholder
+                        selected = false,
                         label = { Text(item.label) },
                         onClick = { onNavigate(item) }
                     )
@@ -80,120 +84,30 @@ fun HomeScreen(
         BoxWithConstraints {
             val isTablet = isAtLeast(MinimumWidth.WindowWidth600.dp)
             
-            // Phone uses bottom navigation, TV uses side navigation
-            val navBarItems = if (isTablet) {
-                NavigationDestination.TvNavBarItems
-            } else {
-                NavigationDestination.PhoneNavBarItems
-            }
-            
             if (isTablet) {
-                // TV layout: wider rails, more spacing
                 TvHomeContent(
                     scrollState = scrollState,
-                    catalogues = catalogues,
+                    catalogs = catalogs,
                     isLoading = isLoading,
                     onMediaSelected = onMediaSelected,
-                    duplicateDetector = duplicateDetector
+                    duplicateDetector = duplicateDetector,
+                    previewPlayer = previewPlayer,
+                    previewFocusManager = previewFocusManager,
+                    previewUIController = previewUIController
                 )
             } else {
-                // Phone layout
                 PhoneHomeContent(
                     scrollState = scrollState,
-                    catalogues = catalogues,
+                    catalogs = catalogs,
                     isLoading = isLoading,
                     onMediaSelected = onMediaSelected,
-                    duplicateDetector = duplicateDetector
+                    duplicateDetector = duplicateDetector,
+                    previewPlayer = previewPlayer,
+                    previewFocusManager = previewFocusManager,
+                    previewUIController = previewUIController
                 )
             }
         } + padding
-    }
-}
-
-/**
- * TV-optimized home content with wide content rails.
- */
-@Composable
-fun TvHomeContent(
-    scrollState: androidx.compose.foundation.ScrollState,
-    catalogues: MutableState<List<UnifiedMedia>>,
-    isLoading: Boolean,
-    onMediaSelected: (UnifiedMedia) -> Unit,
-    duplicateDetector: DuplicateDetector
-) {
-    val homeScrollState = rememberScrollState()
-    
-    // Deduplicate catalogues across providers
-    val dedupedCatalogues by remember {
-        derivedStateOf {
-            if (catalogues.value.isNotEmpty()) {
-                val dedupResult = duplicateDetector.deduplicate(catalogues.value)
-                dedupResult.items
-            } else {
-                emptyList()
-            }
-        }
-    }
-    
-    Column(
-        modifier = Modifier.fillMaxSize().verticalSpacing(AyzaalSpacing.md),
-        verticalArrangement = Arrangement.spacedBy(AyzaalSpacing.md)
-    ) {
-        // Hero banner
-        HeroBanner(
-            scrollState = homeScrollState,
-            onMediaSelected = onMediaSelected
-        )
-        
-        // Content rails optimized for TV
-        FeaturedRailTv(
-            title = "Featured",
-            scrollState = homeScrollState,
-            media = dedupedCatalogues.take(8),
-            onMediaSelected = onMediaSelected
-        )
-        
-        FeaturedRailTv(
-            title = "Trending Now",
-            scrollState = homeScrollState,
-            media = dedupedCatalogues.take(8),
-            onMediaSelected = onMediaSelected
-        )
-        
-        FeaturedRailTv(
-            title = "Popular Movies",
-            scrollState = homeScrollState,
-            media = dedupedCatalogues.take(8),
-            onMediaSelected = onMediaSelected
-        )
-        
-        FeaturedRailTv(
-            title = "Popular Series",
-            scrollState = homeScrollState,
-            media = dedupedCatalogues.take(8),
-            onMediaSelected = onMediaSelected
-        )
-        
-        FeaturedRailTv(
-            title = "New Episodes",
-            scrollState = homeScrollState,
-            media = dedupedCatalogues.take(8),
-            onMediaSelected = onMediaSelected
-        )
-        
-        FeaturedRailTv(
-            title = "Top Rated",
-            scrollState = homeScrollState,
-            media = dedupedCatalogues.take(8),
-            onMediaSelected = onMediaSelected
-        )
-        
-        FeaturedRailTv(
-            title = "My Watchlist",
-            scrollState = homeScrollState,
-            media = dedupedCatalogues.take(8),
-            onMediaSelected = onMediaSelected
-        )
     }
 }
 
@@ -203,18 +117,21 @@ fun TvHomeContent(
 @Composable
 fun PhoneHomeContent(
     scrollState: androidx.compose.foundation.ScrollState,
-    catalogues: MutableState<List<UnifiedMedia>>,
+    catalogs: MutableState<List<UnifiedMedia>>,
     isLoading: Boolean,
     onMediaSelected: (UnifiedMedia) -> Unit,
-    duplicateDetector: DuplicateDetector
+    duplicateDetector: DuplicateDetector,
+    previewPlayer: PreviewPlayer,
+    previewFocusManager: PreviewFocusManager,
+    previewUIController: PreviewUIController
 ) {
     val homeScrollState = rememberScrollState()
     
-    // Deduplicate catalogues across providers
-    val dedupedCatalogues by remember {
+    // Deduplicate catalogs across providers
+    val dedupedCatalogs by remember {
         derivedStateOf {
-            if (catalogues.value.isNotEmpty()) {
-                val dedupResult = duplicateDetector.deduplicate(catalogues.value)
+            if (catalogs.value.isNotEmpty()) {
+                val dedupResult = duplicateDetector.deduplicate(catalogs.value)
                 dedupResult.items
             } else {
                 emptyList()
@@ -223,152 +140,424 @@ fun PhoneHomeContent(
     }
     
     Column(
-        modifier = Modifier.fillMaxSize().verticalSpacing(AyzaalSpacing.sm),
-        verticalArrangement = Arrangement.spacedBy(AyzaalSpacing.sm)
+        modifier = Modifier.fillMaxSize().verticalSpacing(AyzalSpacing.sm),
+        verticalArrangement = Arrangement.spacedBy(AyzalSpacing.sm)
     ) {
         // Hero banner - shorter on phone
         HeroBannerPhone(
             scrollState = homeScrollState,
-            onMediaSelected = onMediaSelected
+            onMediaSelected = onMediaSelected,
+            previewPlayer = previewPlayer,
+            previewFocusManager = previewFocusManager,
+            previewUIController = previewUIController
         )
         
         // Content rails optimized for phone vertical scrolling
         FeaturedRailPhone(
             title = "Continue Watching",
             scrollState = homeScrollState,
-            media = dedupedCatalogues.take(4),
-            onMediaSelected = onMediaSelected
+            media = dedupedCatalogs.take(4),
+            onMediaSelected = onMediaSelected,
+            previewPlayer = previewPlayer,
+            previewFocusManager = previewFocusManager,
+            previewUIController = previewUIController
         )
         
         FeaturedRailPhone(
             title = "Trending Now",
             scrollState = homeScrollState,
-            media = dedupedCatalogues.take(4),
-            onMediaSelected = onMediaSelected
+            media = dedupedCatalogs.take(4),
+            onMediaSelected = onMediaSelected,
+            previewPlayer = previewPlayer,
+            previewFocusManager = previewFocusManager,
+            previewUIController = previewUIController
         )
         
         FeaturedRailPhone(
             title = "Popular Movies",
             scrollState = homeScrollState,
-            media = dedupedCatalogues.take(4),
-            onMediaSelected = onMediaSelected
+            media = dedupedCatalogs.take(4),
+            onMediaSelected = onMediaSelected,
+            previewPlayer = previewPlayer,
+            previewFocusManager = previewFocusManager,
+            previewUIController = previewUIController
         )
         
         FeaturedRailPhone(
             title = "New Releases",
             scrollState = homeScrollState,
-            media = dedupedCatalogues.take(4),
-            onMediaSelected = onMediaSelected
+            media = dedupedCatalogs.take(4),
+            onMediaSelected = onMediaSelected,
+            previewPlayer = previewPlayer,
+            previewFocusManager = previewFocusManager,
+            previewUIController = previewUIController
         )
         
         FeaturedRailPhone(
             title = "Popular Series",
             scrollState = homeScrollState,
-            media = dedupedCatalogues.take(4),
-            onMediaSelected = onMediaSelected
+            media = dedupedCatalogs.take(4),
+            onMediaSelected = onMediaSelected,
+            previewPlayer = previewPlayer,
+            previewFocusManager = previewFocusManager,
+            previewUIController = previewUIController
         )
         
         FeaturedRailPhone(
             title = "Top Rated",
             scrollState = homeScrollState,
-            media = dedupedCatalogues.take(4),
-            onMediaSelected = onMediaSelected
+            media = dedupedCatalogs.take(4),
+            onMediaSelected = onMediaSelected,
+            previewPlayer = previewPlayer,
+            previewFocusManager = previewFocusManager,
+            previewUIController = previewUIController
         )
     }
 }
 
 /**
- * Hero banner for TV - large cinematic artwork.
+ * TV-optimized home content with wide content rails.
  */
 @Composable
-fun HeroBanner(
+fun TvHomeContent(
     scrollState: androidx.compose.foundation.ScrollState,
-    onMediaSelected: (UnifiedMedia) -> Unit
+    catalogs: MutableState<List<UnifiedMedia>>,
+    isLoading: Boolean,
+    onMediaSelected: (UnifiedMedia) -> Unit,
+    duplicateDetector: DuplicateDetector,
+    previewPlayer: PreviewPlayer,
+    previewFocusManager: PreviewFocusManager,
+    previewUIController: PreviewUIController
 ) {
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .height(AyzaalSpacing.xxl * 8)
-            .padding(AyzaalSpacing.md)
-            .verticalAlignment(Alignment.CenterStart),
-        verticalAlignment = Alignment.CenterStart
-    ) {
-        // Hero backdrop
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .background(AyzaalColors.secondaryBlack)
-                .aspectRatio(16 / 9)
-        ) {
-            // Placeholder for hero artwork
-            Text(
-                text = "Featured Movie",
-                style = AyzaalTypography.displayLarge,
-                color = AyzaalColors.white,
-                modifier = Modifier.fillMaxSize().align(Alignment.Center)
-            )
+    val homeScrollState = rememberScrollState()
+    
+    // Deduplicate catalogs across providers
+    val dedupedCatalogs by remember {
+        derivedStateOf {
+            if (catalogs.value.isNotEmpty()) {
+                val dedupResult = duplicateDetector.deduplicate(catalogs.value)
+                dedupResult.items
+            } else {
+                emptyList()
+            }
         }
-        
-        // Title and action
-        Text(
-            text = "Featured",
-            style = AyzaalTypography.headlineMedium,
-            color = AyzaalColors.white,
-            modifier = Modifier
-                .wrapContentWidth()
-                .padding(AyzaalSpacing.xs)
+    }
+    
+    Column(
+        modifier = Modifier.fillMaxSize().verticalSpacing(AyzalSpacing.md),
+        verticalArrangement = Arrangement.spacedBy(AyzalSpacing.md)
+    ) {
+        // Hero banner
+        HeroBannerTv(
+            scrollState = homeScrollState,
+            onMediaSelected = onMediaSelected,
+            previewPlayer = previewPlayer,
+            previewFocusManager = previewFocusManager,
+            previewUIController = previewUIController
         )
         
-        // Description
-        Text(
-            text = "Cinematic featured hero with large backdrop artwork",
-            style = AyzaalTypography.bodyMedium,
-            color = AyzaalColors.secondaryText,
-            modifier = Modifier
-                .wrapContentWidth()
-                .padding(AyzaalSpacing.xs)
+        // Content rails optimized for TV
+        FeaturedRailTv(
+            title = "Featured",
+            scrollState = homeScrollState,
+            media = dedupedCatalogs.take(8),
+            onMediaSelected = onMediaSelected,
+            previewPlayer = previewPlayer,
+            previewFocusManager = previewFocusManager,
+            previewUIController = previewUIController
+        )
+        
+        FeaturedRailTv(
+            title = "Trending Now",
+            scrollState = homeScrollState,
+            media = dedupedCatalogs.take(8),
+            onMediaSelected = onMediaSelected,
+            previewPlayer = previewPlayer,
+            previewFocusManager = previewFocusManager,
+            previewUIController = previewUIController
+        )
+        
+        FeaturedRailTv(
+            title = "Popular Movies",
+            scrollState = homeScrollState,
+            media = dedupedCatalogs.take(8),
+            onMediaSelected = onMediaSelected,
+            previewPlayer = previewPlayer,
+            previewFocusManager = previewFocusManager,
+            previewUIController = previewUIController
+        )
+        
+        FeaturedRailTv(
+            title = "Popular Series",
+            scrollState = homeScrollState,
+            media = dedupedCatalogs.take(8),
+            onMediaSelected = onMediaSelected,
+            previewPlayer = previewPlayer,
+            previewFocusManager = previewFocusManager,
+            previewUIController = previewUIController
+        )
+        
+        FeaturedRailTv(
+            title = "New Episodes",
+            scrollState = homeScrollState,
+            media = dedupedCatalogs.take(8),
+            onMediaSelected = onMediaSelected,
+            previewPlayer = previewPlayer,
+            previewFocusManager = previewFocusManager,
+            previewUIController = previewUIController
+        )
+        
+        FeaturedRailTv(
+            title = "Top Rated",
+            scrollState = homeScrollState,
+            media = dedupedCatalogs.take(8),
+            onMediaSelected = onMediaSelected,
+            previewPlayer = previewPlayer,
+            previewFocusManager = previewFocusManager,
+            previewUIController = previewUIController
+        )
+        
+        FeaturedRailTv(
+            title = "My Watchlist",
+            scrollState = homeScrollState,
+            media = dedupedCatalogs.take(8),
+            onMediaSelected = onMediaSelected,
+            previewPlayer = previewPlayer,
+            previewFocusManager = previewFocusManager,
+            previewUIController = previewUIController
         )
     }
 }
 
 /**
- * Hero banner for phone - compact version.
+ * Hero banner for phone with trailer preview integration.
  */
 @Composable
 fun HeroBannerPhone(
     scrollState: androidx.compose.foundation.ScrollState,
-    onMediaSelected: (UnifiedMedia) -> Unit
+    onMediaSelected: (UnifiedMedia) -> Unit,
+    previewPlayer: PreviewPlayer,
+    previewFocusManager: PreviewFocusManager,
+    previewUIController: PreviewUIController
 ) {
+    val featuredMedia by remember { mutableStateOf<UnifiedMedia?>(null) }
+    val trailer by remember { mutableStateOf<TrailerMetadata?>(null) }
+    
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .height(AyzaalSpacing.xxl * 4)
-            .padding(AyzaalSpacing.md)
+            .height(AyzalSpacing.xxl * 4)
+            .padding(AyzalSpacing.md)
             .verticalAlignment(Alignment.CenterStart),
         verticalAlignment = Alignment.CenterStart
     ) {
+        // Hero backdrop with trailer preview or artwork
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .background(AyzaalColors.secondaryBlack)
-                .aspectRatio(16 / 9)
+                .background(AyzalColors.secondaryBlack)
+                .aspectRatio(16 / 9f)
+                .clickable { onMediaSelected(featuredMedia ?: UnifiedMedia(
+                    id = "demo", title = "Demo", poster = null, background = null,
+                    description = null, releaseYear = 2024, genres = emptyList(),
+                    rating = null, mediaType = com.ayzal.core.model.UnifiedMedia.MediaType.MOVIE,
+                    providerId = "demo", externalIds = com.ayzal.core.model.UnifiedMedia.ExternalIds()
+                )) }
+        ) {
+            // Show trailer preview if playing, otherwise show artwork
+            if (previewUIController.isPreviewVisible.value) {
+                // Video preview would be rendered here via Media3
+                Box(
+                    modifier = Modifier.fillMaxSize().background(AyzalColors.black)
+                ) {
+                    Text(
+                        text = "Trailer Playing",
+                        style = AyzalTypography.body2,
+                        color = AyzalColors.white,
+                        modifier = Modifier.align(Alignment.Center)
+                    )
+                }
+            } else {
+                // Poster artwork placeholder
+                Box(
+                    modifier = Modifier.fillMaxSize().background(AyzalColors.black)
+                ) {
+                    Text(
+                        text = featuredMedia?.title ?: "Featured",
+                        style = AyzalTypography.headlineSmall,
+                        color = AyzalColors.white,
+                        modifier = Modifier.align(Alignment.Center)
+                    )
+                }
+            }
+            
+            // Focus overlay for TV/remote
+            if (previewUIController.isTransitionInProgress.value) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .background(AyzalColors.black.copy(alpha = 0.3f))
+                )
+            }
+        }
+        
+        // Title and metadata
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(AyzalSpacing.md)
+                .verticalAlignment(Alignment.CenterStart),
+            verticalAlignment = Alignment.CenterStart
         ) {
             Text(
-                text = "Featured",
-                style = AyzaalTypography.headlineSmall,
-                color = AyzaalColors.white,
-                modifier = Modifier.fillMaxSize().align(Alignment.Center)
+                text = featuredMedia?.title ?: "Featured Content",
+                style = AyzalTypography.headlineSmall,
+                color = AyzalColors.white,
+                modifier = Modifier
+                    .wrapContentWidth()
+                    .padding(AyzalSpacing.xs)
+            )
+            
+            Text(
+                text = featuredMedia?.description ?: "Cinematic featured hero with large backdrop artwork",
+                style = AyzalTypography.bodyMedium,
+                color = AyzalColors.secondaryText,
+                modifier = Modifier
+                    .wrapContentWidth()
+                    .padding(AyzalSpacing.xs)
             )
         }
         
-        Text(
-            text = "Featured content",
-            style = AyzaalTypography.bodyMedium,
-            color = AyzaalColors.secondaryText,
+        // Focus indicator for TV
+        Box(
             modifier = Modifier
-                .wrapContentWidth()
-                .padding(AyzaalSpacing.xs)
+                .fillMaxWidth()
+                .height(4.dp)
+                .background(AyzalColors.accentRed)
+                .align(Alignment.BottomCenter)
         )
+    }
+    
+    // Focus change handler for phone - when user taps on a title
+    LaunchedEffect(featuredMedia) {
+        if (featuredMedia != null && trailer != null) {
+            previewFocusManager.onFocusGained(featuredMedia, trailer, 3000)
+        }
+    }
+    
+    // Cleanup when leaving screen
+    onDispose {
+        previewFocusManager.release()
+    }
+}
+
+/**
+ * Hero banner for TV with trailer preview integration.
+ */
+@Composable
+fun HeroBannerTv(
+    scrollState: androidx.compose.foundation.ScrollState,
+    onMediaSelected: (UnifiedMedia) -> Unit,
+    previewPlayer: PreviewPlayer,
+    previewFocusManager: PreviewFocusManager,
+    previewUIController: PreviewUIController
+) {
+    val featuredMedia by remember { mutableStateOf<UnifiedMedia?>(null) }
+    val trailer by remember { mutableStateOf<TrailerMetadata?>(null) }
+    
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(AyzalSpacing.xxl * 8)
+            .padding(AyzalSpacing.md)
+            .verticalAlignment(Alignment.CenterStart),
+        verticalAlignment = Alignment.CenterStart
+    ) {
+        // Hero backdrop with trailer preview or artwork
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(AyzalColors.secondaryBlack)
+                .aspectRatio(16 / 9f)
+                .clickable { onMediaSelected(featuredMedia ?: UnifiedMedia(
+                    id = "demo", title = "Demo", poster = null, background = null,
+                    description = null, releaseYear = 2024, genres = emptyList(),
+                    rating = null, mediaType = com.ayzal.core.model.UnifiedMedia.MediaType.MOVIE,
+                    providerId = "demo", externalIds = com.ayzal.core.model.UnifiedMedia.ExternalIds()
+                )) }
+        ) {
+            // Show trailer preview if playing, otherwise show artwork
+            if (previewUIController.isPreviewVisible.value) {
+                Box(
+                    modifier = Modifier.fillMaxSize().background(AyzalColors.black)
+                ) {
+                    Text(
+                        text = "Trailer Playing",
+                        style = AyzalTypography.body2,
+                        color = AyzalColors.white,
+                        modifier = Modifier.align(Alignment.Center)
+                    )
+                }
+            } else {
+                Box(
+                    modifier = Modifier.fillMaxSize().background(AyzalColors.black)
+                ) {
+                    Text(
+                        text = featuredMedia?.title ?: "Featured",
+                        style = AyzalTypography.displayLarge,
+                        color = AyzalColors.white,
+                        modifier = Modifier.align(Alignment.Center)
+                    )
+                }
+            }
+            
+            // Focus overlay for TV remote
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(AyzalColors.black.copy(alpha = 0.2f))
+                    .border(2.dp, AyzalColors.accentRed, androidx.compose.foundation.shape.RoundedCornerShape(4.dp))
+            )
+        }
+        
+        // Title and actions
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(AyzalSpacing.md)
+                .verticalAlignment(Alignment.Bottom),
+            verticalAlignment = Alignment.Bottom
+        ) {
+            Text(
+                text = featuredMedia?.title ?: "Featured Content",
+                style = AyzalTypography.displayLarge,
+                color = AyzalColors.white,
+                modifier = Modifier
+                    .wrapContentWidth()
+                    .padding(AyzalSpacing.xs)
+            )
+            
+            Text(
+                text = featuredMedia?.description ?: "Cinematic featured hero with large backdrop artwork",
+                style = AyzalTypography.bodyMedium,
+                color = AyzalColors.secondaryText,
+                modifier = Modifier
+                    .wrapContentWidth()
+                    .padding(AyzalSpacing.xs)
+                    .padding(bottom = AyzalSpacing.md)
+            )
+        }
+        
+        // Focus change handler for TV D-pad
+        LaunchedEffect(featuredMedia) {
+            if (featuredMedia != null && trailer != null) {
+                previewFocusManager.onFocusGained(featuredMedia, trailer, 3000)
+            }
+        }
+        
+        onDispose {
+            previewFocusManager.release()
+        }
     }
 }
 
@@ -380,31 +569,36 @@ fun FeaturedRailTv(
     title: String,
     scrollState: androidx.compose.foundation.ScrollState,
     media: List<UnifiedMedia>,
-    onMediaSelected: (UnifiedMedia) -> Unit
+    onMediaSelected: (UnifiedMedia) -> Unit,
+    previewPlayer: PreviewPlayer,
+    previewFocusManager: PreviewFocusManager,
+    previewUIController: PreviewUIController
 ) {
     Column(
-        modifier = Modifier.fillMaxWidth().padding(AyzaalSpacing.xs),
+        modifier = Modifier.fillMaxWidth().padding(AyzalSpacing.xs),
         verticalAlignment = Alignment.Start
     ) {
         Text(
             text = title,
-            style = AyzaalTypography.headlineSmall,
-            color = AyzaalColors.white,
+            style = AyzalTypography.headlineSmall,
+            color = AyzalColors.white,
             modifier = Modifier
                 .wrapContentWidth()
-                .padding(AyzaalSpacing.xs, AyzaalSpacing.xs, AyzaalSpacing.xs, AyzaalSpacing.sm)
+                .padding(AyzalSpacing.xs, AyzalSpacing.xs, AyzalSpacing.xs, AyzalSpacing.sm)
         )
         
         HorizontalScroll(
-            modifier = Modifier.fillMaxWidth().height(AyzaalSpacing.xxl * 4),
+            modifier = Modifier.fillMaxWidth().height(AyzalSpacing.xxl * 4),
             state = scrollState
         ) {
-            // Content cards from providers
             media.forEachIndexed { index, item ->
                 ContentCardTv(
                     index = index,
                     media = item,
-                    onClick = { onMediaSelected(item) }
+                    onClick = { onMediaSelected(item) },
+                    previewPlayer = previewPlayer,
+                    previewFocusManager = previewFocusManager,
+                    previewUIController = previewUIController
                 )
             }
         }
@@ -419,31 +613,36 @@ fun FeaturedRailPhone(
     title: String,
     scrollState: androidx.compose.foundation.ScrollState,
     media: List<UnifiedMedia>,
-    onMediaSelected: (UnifiedMedia) -> Unit
+    onMediaSelected: (UnifiedMedia) -> Unit,
+    previewPlayer: PreviewPlayer,
+    previewFocusManager: PreviewFocusManager,
+    previewUIController: PreviewUIController
 ) {
     Column(
-        modifier = Modifier.fillMaxWidth().padding(AyzaalSpacing.xs),
+        modifier = Modifier.fillMaxWidth().padding(AyzalSpacing.xs),
         verticalAlignment = Alignment.Start
     ) {
         Text(
             text = title,
-            style = AyzaalTypography.headlineSmall,
-            color = AyzaalColors.white,
+            style = AyzalTypography.headlineSmall,
+            color = AyzalColors.white,
             modifier = Modifier
                 .wrapContentWidth()
-                .padding(AyzaalSpacing.xs, AyzaalSpacing.xs, AyzaalSpacing.xs, AyzaalSpacing.xs)
+                .padding(AyzalSpacing.xs, AyzalSpacing.xs, AyzalSpacing.xs, AyzalSpacing.xs)
         )
         
         HorizontalScroll(
-            modifier = Modifier.fillMaxWidth().height(AyzaalSpacing.xxl * 2),
+            modifier = Modifier.fillMaxWidth().height(AyzalSpacing.xxl * 2),
             state = scrollState
         ) {
-            // Content cards from providers
             media.forEachIndexed { index, item ->
                 ContentCardPhone(
                     index = index,
                     media = item,
-                    onClick = { onMediaSelected(item) }
+                    onClick = { onMediaSelected(item) },
+                    previewPlayer = previewPlayer,
+                    previewFocusManager = previewFocusManager,
+                    previewUIController = previewUIController
                 )
             }
         }
@@ -451,110 +650,127 @@ fun FeaturedRailPhone(
 }
 
 /**
- * TV content card with larger artwork.
+ * TV content card with larger artwork and trailer preview support.
  */
 @Composable
 fun ContentCardTv(
     index: Int,
     media: UnifiedMedia,
-    onClick: () -> Unit
+    onClick: () -> Unit,
+    previewPlayer: PreviewPlayer,
+    previewFocusManager: PreviewFocusManager,
+    previewUIController: PreviewUIController
 ) {
-    var pressed by remember { mutableStateOf(false) }
+    var isPressed by remember { mutableStateOf(false) }
+    var isFocused by remember { mutableStateOf(false) }
     
-    Card(
+    Column(
         modifier = Modifier
             .fillMaxSize()
-            .width(AyzaalSpacing.xxl * 3.5)
-            .height(AyzaalSpacing.xxl * 2)
-            .background(AyzaalColors.cardBackground)
+            .width(AyzalSpacing.xxl * 3.5)
+            .height(AyzalSpacing.xxl * 2)
+            .background(AyzalColors.cardBackground)
             .clipRounded(8.dp)
-            .onHoverEnter { pressed = true }
-            .onHoverExit { pressed = false }
-            .onClick = onClick
-    ) {
-        Column(
-            modifier = Modifier.fillMaxSize().padding(AyzaalSpacing.md),
-            verticalArrangement = Arrangement.Center,
-            horizontalAlignment = Alignment.CenterStart
-        ) {
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth(height = AyzaalSpacing.xxl * 1.8)
-                    .background(if (pressed) AyzaalColors.accentRed else AyzaalColors.black)
-                    .clipRounded(4.dp)
-            ) {
-                Text(
-                    text = "${media.releaseYear ?: "2024"}",
-                    style = AyzaalTypography.labelSmall,
-                    color = AyzaalColors.white,
-                    modifier = Modifier.fillMaxSize().align(Alignment.Center)
-                )
+            .onHoverEnter { isPressed = true }
+            .onHoverExit { isPressed = false }
+            .onClick = {
+                onClick()
+                previewFocusManager.onFocusGained(media, null, 3000)
             }
-            
+            .onFocusChanged { focused ->
+                isFocused = focused
+                if (focused) {
+                    previewFocusManager.onFocusGained(media, null, 3000)
+                } else {
+                    previewFocusManager.onFocusLost()
+                }
+            },
+        verticalArrangement = Arrangement.Center,
+        horizontalAlignment = Alignment.CenterStart
+    ) {
+        Box(
+            modifier = Modifier
+                .fillMaxWidth(height = AyzalSpacing.xxl * 1.8)
+                .background(if (isPressed || isFocused) AyzalColors.accentRed else AyzalColors.black)
+                .clipRounded(4.dp)
+        ) {
             Text(
-                text = media.title,
-                style = AyzaalTypography.bodySmall,
-                color = AyzaalColors.white,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier
-                    .wrapContentWidth()
-                    .padding(AyzaalSpacing.xs)
+                text = "S01E${index + 1}",
+                style = AyzalTypography.labelSmall,
+                color = AyzalColors.white,
+                modifier = Modifier.fillMaxSize().align(Alignment.Center)
             )
         }
+        
+        Text(
+            text = media.title,
+            style = AyzalTypography.bodySmall,
+            color = AyzalColors.white,
+            maxLines = 1,
+            overflow = androidx.compose.ui.text.TextOverflow.Ellipsis,
+            modifier = Modifier
+                .wrapContentWidth()
+                .padding(AyzalSpacing.xs)
+        )
     }
 }
 
 /**
- * Phone content card with smaller artwork.
+ * Phone content card with smaller artwork and trailer preview support.
  */
 @Composable
 fun ContentCardPhone(
     index: Int,
     media: UnifiedMedia,
-    onClick: () -> Unit
+    onClick: () -> Unit,
+    previewPlayer: PreviewPlayer,
+    previewFocusManager: PreviewFocusManager,
+    previewUIController: PreviewUIController
 ) {
-    var pressed by remember { mutableStateOf(false) }
+    var isPressed by remember { mutableStateOf(false) }
     
     Card(
         modifier = Modifier
             .fillMaxSize()
-            .width(AyzaalSpacing.xxl * 2)
-            .height(AyzaalSpacing.xxl * 1.2)
-            .background(AyzaalColors.cardBackground)
+            .width(AyzalSpacing.xxl * 2)
+            .height(AyzalSpacing.xxl * 1.2)
+            .background(AyzalColors.cardBackground)
             .clipRounded(4.dp)
-            .onHoverEnter { pressed = true }
-            .onHoverExit { pressed = false }
-            .onClick = onClick
+            .onHoverEnter { isPressed = true }
+            .onHoverExit { isPressed = false }
+            .onClick = {
+                onClick()
+                previewFocusManager.onFocusGained(media, null, 3000)
+            }
     ) {
         Column(
-            modifier = Modifier.fillMaxSize().padding(AyzaalSpacing.xs),
+            modifier = Modifier.fillMaxSize().padding(AyzalSpacing.xs),
             verticalArrangement = Arrangement.Center,
             horizontalAlignment = Alignment.CenterStart
         ) {
             Box(
                 modifier = Modifier
-                    .fillMaxWidth(height = AyzaalSpacing.xxl * 0.9)
-                    .background(if (pressed) AyzaalColors.accentRed else AyzaalColors.black)
+                    .fillMaxWidth(height = AyzalSpacing.xxl * 0.9)
+                    .background(if (isPressed) AyzalColors.accentRed else AyzalColors.black)
                     .clipRounded(4.dp)
             ) {
                 Text(
                     text = "HD",
-                    style = AyzaalTypography.labelSmall,
-                    color = AyzaalColors.white,
+                    style = AyzalTypography.labelSmall,
+                    color = AyzalColors.white,
                     modifier = Modifier.fillMaxSize().align(Alignment.Center)
                 )
             }
             
             Text(
                 text = media.title,
-                style = AyzaalTypography.caption,
-                color = AyzaalColors.secondaryText,
+                style = AyzalTypography.caption,
+                color = AyzalColors.secondaryText,
                 maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
+                overflow = androidx.compose.ui.text.TextOverflow.Ellipsis,
                 modifier = Modifier
                     .wrapContentWidth()
-                    .padding(AyzaalSpacing.xs)
+                    .padding(AyzalSpacing.xs)
             )
         }
     }
