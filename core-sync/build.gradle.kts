@@ -22,6 +22,7 @@ dependencies {
     implementation(project(":core"))
     implementation(project(":core-database"))
     implementation(project(":core-network"))
+    implementation(project(":core-auth"))
     implementation("com.squareup.retrofit2:retrofit:2.11.0")
     implementation("com.squareup.retrofit2:converter-moshi:2.11.0")
     implementation("com.squareup.moshi:moshi:1.14.0")
