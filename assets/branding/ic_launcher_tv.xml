@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Android TV Launcher Icon -->
+<svg width="256" height="256" viewBox="0 0 256 256" xmlns="http://www.w3.org/2000/svg">
+  <rect width="256" height="256" fill="#000000"/>
+  
+  <!-- AYZAL play emblem for TV -->
+  <circle cx="128" cy="128" r="100" fill="#141414" stroke="#E50914" stroke-width="4"/>
+  <polygon points="120,96 182,128 120,160" fill="#E50914"/>
+  <circle cx="128" cy="128" r="16" fill="#E50914"/>
+  
+  <!-- Sprocket hole accents -->
+  <circle cx="128" cy="52" r="10" fill="#E50914"/>
+  <circle cx="128" cy="204" r="10" fill="#E50914"/>
+  <circle cx="52" cy="128" r="10" fill="#E50914"/>
+  <circle cx="204" cy="128" r="10" fill="#E50914"/>
+</svg>

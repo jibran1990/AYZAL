@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg width="1024" height="1024" viewBox="0 0 1024 1024" xmlns="http://www.w3.org/2000/svg">
+  <!-- Background -->
+  <rect width="1024" height="1024" fill="#000000"/>
+  
+  <!-- AYZAL Emblem: Stylized play button fused with film reel -->
+  <!-- Outer circle -->
+  <circle cx="512" cy="512" r="380" fill="#141414" stroke="#E50914" stroke-width="10"/>
+  
+  <!-- Inner ring -->
+  <circle cx="512" cy="512" r="340" fill="none" stroke="#333333" stroke-width="4"/>
+  
+  <!-- Play button triangle -->
+  <polygon points="480,380 744,512 480,644" fill="#E50914"/>
+  
+  <!-- Film sprocket holes around inner ring -->
+  <circle cx="512" cy="192" r="14" fill="#E50914"/>
+  <circle cx="512" cy="832" r="14" fill="#E50914"/>
+  <circle cx="192" cy="512" r="14" fill="#E50914"/>
+  <circle cx="832" cy="512" r="14" fill="#E50914"/>
+  
+  <!-- Center dot -->
+  <circle cx="512" cy="512" r="24" fill="#E50914"/>
+  
+  <!-- Sweep arc for cinematic motion -->
+  <path d="M 512 132 A 380 380 0 0 1 892 132" fill="none" stroke="#E50914" stroke-width="6" stroke-linecap="round"/>
+</svg>

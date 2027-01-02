@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- AYZAL Splash Screen -->
+<svg width="1920" height="1080" viewBox="0 0 1920 1080" xmlns="http://www.w3.org/2000/svg">
+  <!-- Deep black background -->
+  <rect width="1920" height="1080" fill="#000000"/>
+  
+  <!-- Subtle gradient overlay -->
+  <defs>
+    <radialGradient id="splashGlow" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#141414" stop-opacity="0.8"/>
+      <stop offset="100%" stop-color="#000000" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <circle cx="960" cy="540" r="600" fill="url(#splashGlow)"/>
+  
+  <!-- AYZAL Emblem -->
+  <circle cx="960" cy="440" r="90" fill="#141414" stroke="#E50914" stroke-width="4"/>
+  <polygon points="930,380 1050,440 930,500" fill="#E50914"/>
+  <circle cx="960" cy="440" r="14" fill="#E50914"/>
+  
+  <!-- AYZAL Wordmark -->
+  <text x="960" y="640" 
+        font-family="Arial, Helvetica, sans-serif" 
+        font-size="96" 
+        font-weight="bold" 
+        fill="#FFFFFF" 
+        text-anchor="middle" 
+        letter-spacing="30">
+    AYZAL
+  </text>
+  
+  <!-- Red accent underline -->
+  <line x1="720" y1="690" x2="1200" y2="690" stroke="#E50914" stroke-width="6" stroke-linecap="round"/>
+  
+  <!-- Tagline -->
+  <text x="960" y="740" 
+        font-family="Arial, Helvetica, sans-serif" 
+        font-size="32" 
+        fill="#B3B3B3" 
+        text-anchor="middle"
+        letter-spacing="15">
+    Unified Streaming Platform
+  </text>
+  
+  <!-- Loading dots -->
+  <circle cx="940" cy="820" r="8" fill="#E50914" animate="true">
+    <animate attributeName="opacity" values="1;0.3;1" dur="1.5s" repeatCount="indefinite"/>
+  </circle>
+  <circle cx="960" cy="820" r="8" fill="#E50914">
+    <animate attributeName="opacity" values="1;0.3;1" dur="1.5s" repeatCount="indefinite" begin="0.2s"/>
+  </circle>
+  <circle cx="980" cy="820" r="8" fill="#E50914">
+    <animate attributeName="opacity" values="1;0.3;1" dur="1.5s" repeatCount="indefinite" begin="0.4s"/>
+  </circle>
+</svg>

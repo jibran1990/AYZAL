@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Android Adaptive Icon Background Layer -->
+<svg width="108" height="108" viewBox="0 0 108 108" xmlns="http://www.w3.org/2000/svg">
+  <rect width="108" height="108" fill="#000000"/>
+  <circle cx="54" cy="54" r="54" fill="#141414"/>
+  <circle cx="54" cy="54" r="48" fill="none" stroke="#333333" stroke-width="2"/>
+</svg>

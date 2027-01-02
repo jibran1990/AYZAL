@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- AYZAL Profile Avatar: Default -->
+<svg width="200" height="200" viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <linearGradient id="avatarGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#E50914"/>
+      <stop offset="100%" stop-color="#B30000"/>
+    </linearGradient>
+  </defs>
+  <circle cx="100" cy="100" r="100" fill="#141414"/>
+  <circle cx="100" cy="100" r="95" fill="url(#avatarGrad)"/>
+  <circle cx="100" cy="100" r="88" fill="#141414"/>
+  <text x="100" y="115" 
+        font-family="Arial, Helvetica, sans-serif" 
+        font-size="72" 
+        font-weight="bold" 
+        fill="#FFFFFF" 
+        text-anchor="middle">
+    D
+  </text>
+</svg>

@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Android Adaptive Icon Foreground Layer -->
+<svg width="108" height="108" viewBox="0 0 108 108" xmlns="http://www.w3.org/2000/svg">
+  <rect width="108" height="108" fill="#000000"/>
+  
+  <!-- AYZAL play emblem -->
+  <circle cx="54" cy="54" r="44" fill="#141414" stroke="#E50914" stroke-width="2"/>
+  <polygon points="51,40 78,54 51,68" fill="#E50914"/>
+  <circle cx="54" cy="54" r="6" fill="#E50914"/>
+  
+  <!-- Sprocket hole accents -->
+  <circle cx="54" cy="20" r="4" fill="#E50914"/>
+  <circle cx="54" cy="88" r="4" fill="#E50914"/>
+  <circle cx="20" cy="54" r="4" fill="#E50914"/>
+  <circle cx="88" cy="54" r="4" fill="#E50914"/>
+</svg>
