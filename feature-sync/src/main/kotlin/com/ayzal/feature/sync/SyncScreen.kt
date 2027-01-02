@@ -20,7 +20,7 @@ import com.ayzal.sync.engine.model.SyncStatus
  * 
  * Provides:
  * - Sync status indicator
- * * Manual Sync Now button
+ * - Manual Sync Now button
  * - Connected devices management
  * - Repository management
  * - Extension management
@@ -291,7 +291,7 @@ fun ConnectedDeviceRow(
     modifier: Modifier = Modifier
 ) {
     Row(
-        modifier = modifier
+        modifier = Modifier
             .fillMaxWidth()
             .clickable { onClick() },
         verticalAlignment = Alignment.CenterVertically
@@ -360,7 +360,7 @@ fun RepositoryList(
                     color = AyzalColors.white,
                     modifier = Modifier.fillMaxWidth().padding(vertical = AyzalSpacing.xs)
                 )
-                Divider(color = AyzalColors.divider, thickness = 1.dp, height = 1.dp)
+                Divider(color = AyzalColors.divider, thickness = 1.dp)
             }
         }
     }

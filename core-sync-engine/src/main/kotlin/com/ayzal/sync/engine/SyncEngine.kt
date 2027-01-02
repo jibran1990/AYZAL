@@ -1,9 +1,8 @@
 package com.ayzal.sync.engine
 
 import android.content.Context
-import com.ayzal.account.model.AyzalAccount
 import com.ayzal.account.AccountManager
-import com.ayzal.catalogue.model.UnifiedMedia
+import com.ayzal.core.model.UnifiedMedia
 import com.ayzal.sync.engine.model.*
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers

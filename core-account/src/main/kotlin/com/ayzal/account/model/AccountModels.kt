@@ -4,9 +4,8 @@ import kotlinx.serialization.Serializable
 
 /**
  * AYZAL Account model.
- * 
  * Represents a user account in the AYZAL streaming application.
- * Supports authentication across Android phone, Android TV and other devices.
+ * Supports authentication across Android phone, Android TV and other supported devices.
  */
 @Serializable
 data class AyzalAccount(
@@ -34,7 +33,6 @@ enum class AccountStatus {
 
 /**
  * User session information.
- * 
  * Represents an active authentication session on a device.
  */
 @Serializable
@@ -64,7 +62,6 @@ enum class DeviceType {
 
 /**
  * Connected device information.
- * 
  * Represents a device that has signed into the user's account.
  * Used for device management and sign-out functionality.
  */

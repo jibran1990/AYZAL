@@ -11,6 +11,11 @@
         <item name="android:navigationBarColor">@color/black</item>
     </style>
 
+    <style name="Theme.AYZAL.Splash" parent="Theme.AYZAL">
+        <item name="android:windowBackground">@drawable/splash_background</item>
+        <item name="android:windowFullscreen">true</item>
+    </style>
+
     <style name="Skeleton">
 
     </style>
