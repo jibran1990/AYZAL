@@ -31,13 +31,6 @@ android {
 
     composeOptions {
         kotlinCompilerExtensionVersion = "1.5.0"
-        // Optimize Compose compilation for smaller size
-        kotlinCompilerConfiguration {
-            freeCompilerArgs += listOf(
-                "-Xskip-prerelease-check",
-                "-Xopt-in=kotlin.RequiresOptIn"
-            )
-        }
     }
 
     packaging {
@@ -52,31 +45,12 @@ android {
     // Build types with optimization
     buildTypes {
         release {
-            minifyEnabled true
-            shrinkResources true
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"
             )
         }
         debug {
-            minifyEnabled false
-            shrinkResources false
-        }
-    }
-
-    // Use vector drawables for smaller APK
-    buildTypes.all {
-        it.isVectorDrawablesUsageEnabled = true
-    }
-
-    // Split APKs by ABI for smaller downloads
-    splits {
-        abi {
-            enable true
-            reset()
-            include "armeabi-v7a", "arm64-v8a", "x86", "x86_64"
-            universalApk false
         }
     }
 }
